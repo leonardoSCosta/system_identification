@@ -15,7 +15,7 @@ int iVelocidadeDelta = 30; // 0 - 100
 //****************************************** Parametros do Campo *****************
 int iTamanhoBufferBola = 20;
 int iDeslocamentoBola = 180;//Deslocamento minimo da bola para considerar que ela se moveu e o jogo deve seguir
-int iOffsetCampo       = 800; //Tamanho a mais das linhas limites do campo
+int iOffsetCampo       = 100; //Tamanho a mais das linhas limites do campo
 int iLarguraDivisaoCampo = 1500;
 int iRaioRefereeCircle = 500;
 int iFramesParaSairDaVisao = 20; //Quantidade de pacotes para considerar que o robo saiu da visao

@@ -37,10 +37,12 @@ public:
 
     //-------------------  FILTRO  -----------------------
     QVector<QVector2D> vtBufferPosBolaVisao;// Posição da bola vinda da visão (Sem filtro)
-    QVector<QVector2D> vtBufferPosRobosVisao;
+    QVector<QVector2D> vtBufferPosRobosAliadosVisao[PLAYERS_PER_SIDE];
+    QVector<QVector2D> vtBufferPosRobosAdversariosVisao[PLAYERS_PER_SIDE];
 
     QVector<QVector2D> vtBufferBolaKALMAN;///< :Posicao filtrada da bola
-    QVector<QVector2D> vtBufferRoboKALMAN;///< :Posicao filtrada dos aliados
+    QVector<QVector2D> vtBufferRoboAliadosKALMAN[PLAYERS_PER_SIDE];///< :Posicao filtrada dos aliados
+    QVector<QVector2D> vtBufferRoboAdversariosKALMAN[PLAYERS_PER_SIDE];///< :Posicao filtrada dos oponentes
     //----------------------------------------------------
 
     Time CorTime; ///< :0 = Azul; 1 = Amarelo

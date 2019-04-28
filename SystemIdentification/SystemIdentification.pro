@@ -85,3 +85,6 @@ DISTFILES += \
     protofiles/rcon.proto \
     protofiles/referee.proto \
     protofiles/savestate.proto
+
+RESOURCES += \
+    Figures/figures.qrc

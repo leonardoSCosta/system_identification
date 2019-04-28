@@ -12,9 +12,15 @@ AmbienteCampo::AmbienteCampo()
         rbtRoboAdversario[n] = new Robo(n);
 
 
-        vtBufferPosRobosVisao.clear(); // pos dos robos antes do filtro
-        vtBufferRoboKALMAN.clear();
+        vtBufferPosRobosAliadosVisao[n].clear(); // pos dos robos antes do filtro
+        vtBufferPosRobosAdversariosVisao[n].clear();
+
+        vtBufferRoboAliadosKALMAN[n].clear();
+        vtBufferRoboAdversariosKALMAN[n].clear();
     }
+
+    vtBufferBolaKALMAN.clear();
+    vtBufferPosBolaVisao.clear();
     blBola = new Bola;
     CorTime = timeAzul;
 
@@ -51,15 +57,23 @@ AmbienteCampo::AmbienteCampo(const AmbienteCampo &_acAmbiente)
         this->rbtRoboAliado[n]->vSetaRobo(atbRobo);
         atbRobo = _acAmbiente.rbtRoboAdversario[n]->atbRetornaRobo();
         this->rbtRoboAdversario[n]->vSetaRobo(atbRobo);
+
+        //Kalman
+        this->vtBufferPosRobosAliadosVisao[n].clear(); // Pre Kalman
+        this->vtBufferPosRobosAdversariosVisao[n].clear();
+
+        this->vtBufferPosRobosAliadosVisao[n].append(_acAmbiente.vtBufferPosRobosAliadosVisao[n]);
+        this->vtBufferPosRobosAdversariosVisao[n].append(_acAmbiente.vtBufferPosRobosAdversariosVisao[n]);
+
+        this->vtBufferRoboAdversariosKALMAN[n].clear();
+        this->vtBufferRoboAdversariosKALMAN[n].append(_acAmbiente.vtBufferRoboAdversariosKALMAN[n]);
+
+        this->vtBufferRoboAliadosKALMAN[n].clear();
+        this->vtBufferRoboAliadosKALMAN[n].append(_acAmbiente.vtBufferRoboAliadosKALMAN[n]);
+        //Kalman
     }
 
-    //Kalman
-    this->vtBufferPosRobosVisao.clear(); // Pre Kalman
-    this->vtBufferPosRobosVisao.append(_acAmbiente.vtBufferPosRobosVisao);
 
-    this->vtBufferRoboKALMAN.clear();
-    this->vtBufferRoboKALMAN.append(_acAmbiente.vtBufferRoboKALMAN);
-    //Kalman
 
     //Filtro de Kalman
     this->vtBufferBolaKALMAN.clear();

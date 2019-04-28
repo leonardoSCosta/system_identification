@@ -22,6 +22,11 @@ drawMap::~drawMap()
     delete pen;
 }
 
+QVector2D drawMap::vt2dEscalas()
+{
+    return QVector2D(fEscalaX, fEscalaY);
+}
+
 void drawMap::vMudarDimensoes(QVector2D _vt2dTamanhoCampo, QVector2D _vt2dTamanhoLabel, float _fEscalaX, float _fEscalaY, int _iLarguraGol, int _iProfundidadeGol, int _iLarguraPenalty, int _iProfundidadePenalty)
 {
     fEscalaX = _fEscalaX;
@@ -776,4 +781,18 @@ void drawMap::vDesenhaMiraBola(QVector<QVector2D> _vt2dMiraBola, QVector2D _vt2d
 
     paint.end();
 
+}
+
+void drawMap::vMostrarFPS(int FPS, QPixmap &outmap)
+{
+    QPixmap *temp ;
+    temp = &outmap;
+    QPainter paint(temp);
+
+    paint.translate(0,((vt2dTamanhoCampo.y()+ iOffsetCampo*2 - iEspessuraLinha) / fEscalaY ));
+    QVector2D aux = QVector2D(-vt2dTamanhoCampo.x()/2,vt2dTamanhoCampo.y()/2-200);
+    vConvertePontoRealParaImagem(aux);
+    paint.drawText(aux.x(), -1*aux.y(), QString::number(FPS) + " FPS");
+
+    paint.end();
 }

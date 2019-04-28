@@ -1,0 +1,39 @@
+<RCC>
+    <qresource prefix="/Images">
+        <file>RoboFEILogo.png</file>
+        <file>Leds/circle_black.svg</file>
+        <file>Leds/circle_blue.svg</file>
+        <file>Leds/circle_green.svg</file>
+        <file>Leds/circle_grey.svg</file>
+        <file>Leds/circle_orange.svg</file>
+        <file>Leds/circle_purple.svg</file>
+        <file>Leds/circle_red.svg</file>
+        <file>Leds/circle_yellow.svg</file>
+        <file>Leds/led_triangular_1_green.svg</file>
+        <file>Leds/led_triangular_1_grey.svg</file>
+        <file>Leds/led_triangular_1_red.svg</file>
+        <file>Leds/rect_green.svg</file>
+        <file>Leds/rect_grey.svg</file>
+        <file>Leds/round_blue.svg</file>
+        <file>Leds/round_green.svg</file>
+        <file>Leds/round_grey.svg</file>
+        <file>Leds/round_orange.svg</file>
+        <file>Leds/round_purple.svg</file>
+        <file>Leds/round_red.svg</file>
+        <file>Leds/round_yellow.svg</file>
+        <file>Leds/square_blue.svg</file>
+        <file>Leds/square_green.svg</file>
+        <file>Leds/square_grey.svg</file>
+        <file>Leds/square_orange.svg</file>
+        <file>Leds/square_purple.svg</file>
+        <file>Leds/square_red.svg</file>
+        <file>Leds/square_yellow.svg</file>
+        <file>Leds/triang_blue.svg</file>
+        <file>Leds/triang_green.svg</file>
+        <file>Leds/triang_grey.svg</file>
+        <file>Leds/triang_orange.svg</file>
+        <file>Leds/triang_purple.svg</file>
+        <file>Leds/triang_red.svg</file>
+        <file>Leds/triang_yellow.svg</file>
+    </qresource>
+</RCC>

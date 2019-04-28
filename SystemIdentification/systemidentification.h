@@ -13,6 +13,7 @@
 #include <QTableView>
 #include <QTableWidget>
 #include <QFileDialog>
+#include <QVector4D>
 
 #include <QChart>
 #include <QChartView>
@@ -23,7 +24,7 @@
 #include "Network/robofeicontroller.h"
 #include "Radio/radiobase.h"
 #include "Ambiente/futbolenvironment.h"
-
+#include "Map/drawmap.h"
 
 namespace Ui {
 class systemidentification;
@@ -40,15 +41,25 @@ public:
 private:
     Ui::systemidentification *ui;
     AmbienteCampo *futbolEnvironment;
+    QTimer *tmrUpdateInterface;
 
+    QElapsedTimer etmFPS;
+    QVector<int> iFPSCounter;
+    QPixmap *pmFieldImage;
+    drawMap *dmField;
 
     void vConfigureInterface();
+private slots:
+    void vUpdateInterface();
+    void vRobotColorChanged(int index);
 
 //=============================================================== Network ===========================================
 private:
     QUdpSocket *udpSSLVision; //Communication socket with ssl vision
+    RoboFeiController RoboController;
 
     void vUpdateField();
+    void vDetectRobot(SSL_DetectionFrame frameDeteccao);
     void vUpdateBall(SSL_DetectionFrame frameDeteccao, int nBola);
     void vUpdateAlly(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);
     void vUpdateOponnent(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);

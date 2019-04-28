@@ -32,6 +32,8 @@ public:
 
     ~drawMap();
 
+    QVector2D vt2dEscalas();
+
     void vMudarDimensoes(QVector2D _vt2dTamanhoCampo, QVector2D _vt2dTamanhoLabel, float _fEscalaX, float _fEscalaY, int _iLarguraGol, int _iProfundidadeGol, int _iLarguraPenalty, int _iProfundidadePenalty);
 
     void vDesenhaAmbiente(AmbienteCampo *acAmbiente, QPixmap &pmImagem, bool _bVerticalHorizontal = DesenhoHorizontal);
@@ -70,6 +72,7 @@ public:
 
     void vDesenhaMiraBola(QVector<QVector2D> _vt2dMiraBola, QVector2D _vt2dPosicaoBola, QPixmap &outMap, const QColor& _clrCorCaminho);
 
+    void vMostrarFPS(int FPS, QPixmap &outmap);
 };
 
 #endif // DRAWMAP_H
