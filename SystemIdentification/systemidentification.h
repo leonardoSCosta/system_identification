@@ -30,6 +30,7 @@ namespace Ui {
 class systemidentification;
 }
 
+using namespace QtCharts;
 class systemidentification : public QMainWindow
 {
     Q_OBJECT
@@ -45,45 +46,48 @@ private:
 
     QElapsedTimer etmFPS;
     QVector<int> iFPSCounter;
-    QPixmap *pmFieldImage;
-    drawMap *dmField;
+    QPixmap *pmImagemCampo;
+    drawMap *dmCampo;
 
-    void vConfigureInterface();
+    QChartView *chartViewVx, *chartViewVy, *chartViewVw;
+
+    void vConfiguraInterface();
+    QChart *chartConfiguraGrafico(QString _velocidade, QString _unidade);
 private slots:
-    void vUpdateInterface();
-    void vRobotColorChanged(int index);
+    void vAtualizaInterface();
+    void vCorRoboMudou(int index);
 
 //=============================================================== Network ===========================================
 private:
     QUdpSocket *udpSSLVision; //Communication socket with ssl vision
     RoboFeiController RoboController;
 
-    void vUpdateField();
-    void vDetectRobot(SSL_DetectionFrame frameDeteccao);
-    void vUpdateBall(SSL_DetectionFrame frameDeteccao, int nBola);
-    void vUpdateAlly(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);
-    void vUpdateOponnent(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);
-    void vUpdateGeometry(SSL_GeometryData frameGeometria, bool &tamanhoCampoMudou);
+    void vAtualizaCampo();
+    void vDetectaRobo(SSL_DetectionFrame frameDeteccao);
+    void vAtualizaBola(SSL_DetectionFrame frameDeteccao, int nBola);
+    void vAtualizaAliado(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);
+    void vAtualizaOponente(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);
+    void vAtualizaGeometria(SSL_GeometryData frameGeometria, bool &tamanhoCampoMudou);
 
 private slots:
-    void vConnectNetwork();
-    void vDisconnectNetwork();
-    void vProcessVision();
+    void vConectarRede();
+    void vDesconectarRede();
+    void vProcessaVisao();
 
 //=============================================================== Radio =============================================
 public:
     RadioBase *rdRadio;
 
 private:
-    void vConnectSerialPort(const ConfiguracaoRadio &ConfiguracoesRadio);
-    void vGetRadioError(const QString &strErro);
-    void vGetPacketError(ErrorCode erro);
+    void vConectarSerialPort(const ConfiguracaoRadio &ConfiguracoesRadio);
+    void vTrataErroRadio(const QString &strErro);
+    void vTrataErroPacote(ErrorCode erro);
 
 private slots:
-    void vRefreshPorts();
-    void vConnectRadio();
-    void vDisconnectRadio();
-    void vGetSerialPortData();
+    void vAtualizaPortas();
+    void vConectarRadio();
+    void vDesconectarRadio();
+    void vRecebeDadosSerialPort();
 };
 
 #endif // SYSTEMIDENTIFICATION_H

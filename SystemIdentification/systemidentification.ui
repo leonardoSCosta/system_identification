@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>595</width>
-    <height>499</height>
+    <height>527</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -20,7 +20,7 @@
    <string>RoboFEI - System Identification</string>
   </property>
   <property name="windowIcon">
-   <iconset resource="../../../../softwaressl/Figuras/figuras.qrc">
+   <iconset>
     <normaloff>:/Imagens/RoboFEILogo.png</normaloff>:/Imagens/RoboFEILogo.png</iconset>
   </property>
   <property name="windowOpacity">
@@ -66,56 +66,19 @@
          <bool>false</bool>
         </property>
         <widget class="QWidget" name="tabIdentification">
+         <attribute name="icon">
+          <iconset resource="Figures/figures.qrc">
+           <normaloff>:/Images/Ident.png</normaloff>:/Images/Ident.png</iconset>
+         </attribute>
          <attribute name="title">
           <string>Identification</string>
          </attribute>
          <layout class="QGridLayout" name="gridLayout">
-          <item row="2" column="1">
-           <widget class="QGroupBox" name="groupSignalParameter">
-            <property name="title">
-             <string>Signal Parameters</string>
-            </property>
-           </widget>
-          </item>
-          <item row="3" column="1">
-           <widget class="QGroupBox" name="groupMatlab">
-            <property name="title">
-             <string>Matlab</string>
-            </property>
-            <layout class="QVBoxLayout" name="verticalLayout_4">
-             <item>
-              <widget class="QPushButton" name="createModel">
-               <property name="text">
-                <string>Create Model</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QRadioButton" name="modelARMAX">
-               <property name="text">
-                <string>ARMAX</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QRadioButton" name="modelTransferFunction">
-               <property name="text">
-                <string>Transfer Function</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QRadioButton" name="modelStateSpace">
-               <property name="text">
-                <string>State Space</string>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </widget>
-          </item>
           <item row="0" column="0">
            <layout class="QHBoxLayout" name="horizontalLayout">
+            <property name="spacing">
+             <number>2</number>
+            </property>
             <item>
              <widget class="QPushButton" name="startButton">
               <property name="sizePolicy">
@@ -123,6 +86,12 @@
                 <horstretch>0</horstretch>
                 <verstretch>0</verstretch>
                </sizepolicy>
+              </property>
+              <property name="minimumSize">
+               <size>
+                <width>55</width>
+                <height>0</height>
+               </size>
               </property>
               <property name="maximumSize">
                <size>
@@ -136,6 +105,16 @@
               <property name="text">
                <string>Start</string>
               </property>
+              <property name="icon">
+               <iconset resource="Figures/figures.qrc">
+                <normaloff>:/Images/Leds/circle_green.svg</normaloff>:/Images/Leds/circle_green.svg</iconset>
+              </property>
+              <property name="iconSize">
+               <size>
+                <width>12</width>
+                <height>12</height>
+               </size>
+              </property>
              </widget>
             </item>
             <item>
@@ -145,6 +124,12 @@
                 <horstretch>0</horstretch>
                 <verstretch>0</verstretch>
                </sizepolicy>
+              </property>
+              <property name="minimumSize">
+               <size>
+                <width>55</width>
+                <height>0</height>
+               </size>
               </property>
               <property name="maximumSize">
                <size>
@@ -158,6 +143,16 @@
               <property name="text">
                <string>Stop</string>
               </property>
+              <property name="icon">
+               <iconset resource="Figures/figures.qrc">
+                <normaloff>:/Images/Leds/circle_red.svg</normaloff>:/Images/Leds/circle_red.svg</iconset>
+              </property>
+              <property name="iconSize">
+               <size>
+                <width>12</width>
+                <height>12</height>
+               </size>
+              </property>
              </widget>
             </item>
             <item>
@@ -168,9 +163,15 @@
                 <verstretch>0</verstretch>
                </sizepolicy>
               </property>
+              <property name="minimumSize">
+               <size>
+                <width>55</width>
+                <height>0</height>
+               </size>
+              </property>
               <property name="maximumSize">
                <size>
-                <width>50</width>
+                <width>60</width>
                 <height>25</height>
                </size>
               </property>
@@ -182,6 +183,16 @@
               </property>
               <property name="text">
                <string>Save</string>
+              </property>
+              <property name="icon">
+               <iconset resource="Figures/figures.qrc">
+                <normaloff>:/Images/salvar.png</normaloff>:/Images/salvar.png</iconset>
+              </property>
+              <property name="iconSize">
+               <size>
+                <width>12</width>
+                <height>12</height>
+               </size>
               </property>
              </widget>
             </item>
@@ -195,13 +206,13 @@
               </property>
               <property name="minimumSize">
                <size>
-                <width>100</width>
+                <width>105</width>
                 <height>25</height>
                </size>
               </property>
               <property name="maximumSize">
                <size>
-                <width>120</width>
+                <width>125</width>
                 <height>25</height>
                </size>
               </property>
@@ -229,7 +240,7 @@
               </property>
               <property name="maximumSize">
                <size>
-                <width>100</width>
+                <width>120</width>
                 <height>25</height>
                </size>
               </property>
@@ -240,8 +251,174 @@
             </item>
            </layout>
           </item>
+          <item row="3" column="1">
+           <widget class="QGroupBox" name="groupMatlab">
+            <property name="title">
+             <string>Matlab</string>
+            </property>
+            <layout class="QVBoxLayout" name="verticalLayout_4">
+             <item>
+              <widget class="QPushButton" name="createModel">
+               <property name="sizePolicy">
+                <sizepolicy hsizetype="Maximum" vsizetype="Maximum">
+                 <horstretch>0</horstretch>
+                 <verstretch>0</verstretch>
+                </sizepolicy>
+               </property>
+               <property name="minimumSize">
+                <size>
+                 <width>150</width>
+                 <height>25</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>150</width>
+                 <height>25</height>
+                </size>
+               </property>
+               <property name="text">
+                <string>Create Model</string>
+               </property>
+               <property name="icon">
+                <iconset resource="Figures/figures.qrc">
+                 <normaloff>:/Images/plotter.png</normaloff>:/Images/plotter.png</iconset>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QRadioButton" name="modelARMAX">
+               <property name="sizePolicy">
+                <sizepolicy hsizetype="Maximum" vsizetype="Maximum">
+                 <horstretch>0</horstretch>
+                 <verstretch>0</verstretch>
+                </sizepolicy>
+               </property>
+               <property name="minimumSize">
+                <size>
+                 <width>150</width>
+                 <height>25</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>150</width>
+                 <height>25</height>
+                </size>
+               </property>
+               <property name="text">
+                <string>ARMAX</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QRadioButton" name="modelTransferFunction">
+               <property name="sizePolicy">
+                <sizepolicy hsizetype="Maximum" vsizetype="Maximum">
+                 <horstretch>0</horstretch>
+                 <verstretch>0</verstretch>
+                </sizepolicy>
+               </property>
+               <property name="minimumSize">
+                <size>
+                 <width>150</width>
+                 <height>25</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>150</width>
+                 <height>25</height>
+                </size>
+               </property>
+               <property name="text">
+                <string>Transfer Function</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QRadioButton" name="modelStateSpace">
+               <property name="sizePolicy">
+                <sizepolicy hsizetype="Maximum" vsizetype="Maximum">
+                 <horstretch>0</horstretch>
+                 <verstretch>0</verstretch>
+                </sizepolicy>
+               </property>
+               <property name="minimumSize">
+                <size>
+                 <width>150</width>
+                 <height>25</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>150</width>
+                 <height>25</height>
+                </size>
+               </property>
+               <property name="text">
+                <string>State Space</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
+          <item row="2" column="1">
+           <widget class="QGroupBox" name="groupSignalParameter">
+            <property name="title">
+             <string>Signal Parameters</string>
+            </property>
+            <property name="flat">
+             <bool>false</bool>
+            </property>
+            <property name="checkable">
+             <bool>false</bool>
+            </property>
+           </widget>
+          </item>
+          <item row="1" column="0" rowspan="2">
+           <widget class="QLabel" name="fieldImage">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
+            <property name="minimumSize">
+             <size>
+              <width>200</width>
+              <height>200</height>
+             </size>
+            </property>
+            <property name="maximumSize">
+             <size>
+              <width>1200</width>
+              <height>700</height>
+             </size>
+            </property>
+            <property name="frameShape">
+             <enum>QFrame::StyledPanel</enum>
+            </property>
+            <property name="frameShadow">
+             <enum>QFrame::Raised</enum>
+            </property>
+            <property name="lineWidth">
+             <number>0</number>
+            </property>
+            <property name="midLineWidth">
+             <number>0</number>
+            </property>
+            <property name="text">
+             <string>Waiting for the first geometry packet</string>
+            </property>
+            <property name="alignment">
+             <set>Qt::AlignCenter</set>
+            </property>
+           </widget>
+          </item>
           <item row="3" column="0">
-           <widget class="QWidget" name="widget" native="true"/>
+           <layout class="QHBoxLayout" name="layoutGraphs"/>
           </item>
           <item row="1" column="1">
            <widget class="QGroupBox" name="groupSignals">
@@ -313,6 +490,10 @@
                  <property name="text">
                   <string>Define</string>
                  </property>
+                 <property name="icon">
+                  <iconset resource="Figures/figures.qrc">
+                   <normaloff>:/Images/configuracoes.png</normaloff>:/Images/configuracoes.png</iconset>
+                 </property>
                 </widget>
                </item>
               </layout>
@@ -320,49 +501,13 @@
             </layout>
            </widget>
           </item>
-          <item row="1" column="0" rowspan="2">
-           <widget class="QLabel" name="fieldImage">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="minimumSize">
-             <size>
-              <width>200</width>
-              <height>200</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>1000</width>
-              <height>700</height>
-             </size>
-            </property>
-            <property name="frameShape">
-             <enum>QFrame::StyledPanel</enum>
-            </property>
-            <property name="frameShadow">
-             <enum>QFrame::Raised</enum>
-            </property>
-            <property name="lineWidth">
-             <number>0</number>
-            </property>
-            <property name="midLineWidth">
-             <number>0</number>
-            </property>
-            <property name="text">
-             <string>Waiting for the first geometry packet</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
-           </widget>
-          </item>
          </layout>
         </widget>
         <widget class="QWidget" name="tabConfiguration">
+         <attribute name="icon">
+          <iconset resource="Figures/figures.qrc">
+           <normaloff>:/Images/configuracoes.png</normaloff>:/Images/configuracoes.png</iconset>
+         </attribute>
          <attribute name="title">
           <string>Configuration</string>
          </attribute>
@@ -383,8 +528,8 @@
             </property>
             <property name="maximumSize">
              <size>
-              <width>200</width>
-              <height>160</height>
+              <width>250</width>
+              <height>150</height>
              </size>
             </property>
             <property name="title">
@@ -424,25 +569,29 @@
                <item>
                 <widget class="QPushButton" name="connectRadio">
                  <property name="sizePolicy">
-                  <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                  <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                    <horstretch>0</horstretch>
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
                  <property name="minimumSize">
                   <size>
-                   <width>0</width>
+                   <width>100</width>
                    <height>25</height>
                   </size>
                  </property>
                  <property name="maximumSize">
                   <size>
-                   <width>100</width>
+                   <width>120</width>
                    <height>25</height>
                   </size>
                  </property>
                  <property name="text">
                   <string>Connect</string>
+                 </property>
+                 <property name="icon">
+                  <iconset resource="Figures/figures.qrc">
+                   <normaloff>:/Images/connect.png</normaloff>:/Images/connect.png</iconset>
                  </property>
                 </widget>
                </item>
@@ -456,7 +605,7 @@
                  </property>
                  <property name="minimumSize">
                   <size>
-                   <width>50</width>
+                   <width>120</width>
                    <height>25</height>
                   </size>
                  </property>
@@ -468,6 +617,10 @@
                  </property>
                  <property name="text">
                   <string>Refresh Port</string>
+                 </property>
+                 <property name="icon">
+                  <iconset resource="Figures/figures.qrc">
+                   <normaloff>:/Images/refresh.png</normaloff>:/Images/refresh.png</iconset>
                  </property>
                 </widget>
                </item>
@@ -486,13 +639,13 @@
             </property>
             <property name="minimumSize">
              <size>
-              <width>190</width>
+              <width>200</width>
               <height>150</height>
              </size>
             </property>
             <property name="maximumSize">
              <size>
-              <width>200</width>
+              <width>210</width>
               <height>100</height>
              </size>
             </property>
@@ -504,6 +657,10 @@
               <widget class="QRadioButton" name="robofeiPacket">
                <property name="text">
                 <string>RoboFEI Packet</string>
+               </property>
+               <property name="icon">
+                <iconset resource="Figures/figures.qrc">
+                 <normaloff>:/Images/RoboFEILogo.png</normaloff>:/Images/RoboFEILogo.png</iconset>
                </property>
                <property name="checked">
                 <bool>true</bool>
@@ -517,6 +674,10 @@
                </property>
                <property name="text">
                 <string>SSL RoboCup Packet</string>
+               </property>
+               <property name="icon">
+                <iconset resource="Figures/figures.qrc">
+                 <normaloff>:/Images/ssl.png</normaloff>:/Images/ssl.png</iconset>
                </property>
               </widget>
              </item>
@@ -539,8 +700,8 @@
             </property>
             <property name="maximumSize">
              <size>
-              <width>200</width>
-              <height>160</height>
+              <width>250</width>
+              <height>150</height>
              </size>
             </property>
             <property name="title">
@@ -608,6 +769,10 @@
                <property name="text">
                 <string>Connect</string>
                </property>
+               <property name="icon">
+                <iconset resource="Figures/figures.qrc">
+                 <normaloff>:/Images/connect.png</normaloff>:/Images/connect.png</iconset>
+               </property>
               </widget>
              </item>
             </layout>
@@ -629,7 +794,7 @@
             </property>
             <property name="maximumSize">
              <size>
-              <width>200</width>
+              <width>210</width>
               <height>160</height>
              </size>
             </property>
@@ -670,6 +835,8 @@
   <widget class="QStatusBar" name="statusBar"/>
  </widget>
  <layoutdefault spacing="6" margin="11"/>
- <resources/>
+ <resources>
+  <include location="Figures/figures.qrc"/>
+ </resources>
  <connections/>
 </ui>

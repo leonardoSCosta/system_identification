@@ -9,12 +9,12 @@ systemidentification::systemidentification(QWidget *parent) :
 
     rdRadio                  = new RadioBase;
     futbolEnvironment        = new AmbienteCampo;
-    pmFieldImage = nullptr;
-    dmField = nullptr;
+    pmImagemCampo = nullptr;
+    dmCampo = nullptr;
     etmFPS.start();
     iFPSCounter.clear();
 
-    vConfigureInterface();
+    vConfiguraInterface();
 }
 
 systemidentification::~systemidentification()
@@ -22,7 +22,7 @@ systemidentification::~systemidentification()
     delete ui;
 }
 
-void systemidentification::vConfigureInterface()
+void systemidentification::vConfiguraInterface()
 {
     //Interface
     QPixmap pmLed;
@@ -38,13 +38,13 @@ void systemidentification::vConfigureInterface()
     ui->saveButton->setEnabled(false);
 
     tmrUpdateInterface = new QTimer(this);
-    connect(tmrUpdateInterface, &QTimer::timeout, this, &systemidentification::vUpdateInterface);
+    connect(tmrUpdateInterface, &QTimer::timeout, this, &systemidentification::vAtualizaInterface);
 
-    connect(ui->robotColor, static_cast<void(QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this, &systemidentification::vRobotColorChanged);
+    connect(ui->robotColor, static_cast<void(QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this, &systemidentification::vCorRoboMudou);
     //Interface
 
     //Network
-    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vConnectNetwork);
+    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vConectarRede);
     QList<QNetworkInterface> ifInterfaceLocal = QNetworkInterface::allInterfaces();
     for(auto & i : ifInterfaceLocal)
     {
@@ -54,9 +54,9 @@ void systemidentification::vConfigureInterface()
 
     //Radio
     ui->sslrobocupPacket->setEnabled(false);
-    connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vConnectRadio);
-    connect(ui->refreshPort, &QPushButton::clicked, this, &systemidentification::vRefreshPorts);
-    connect(rdRadio->serial, &QSerialPort::readyRead, this, &systemidentification::vGetSerialPortData);
+    connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vConectarRadio);
+    connect(ui->refreshPort, &QPushButton::clicked, this, &systemidentification::vAtualizaPortas);
+    connect(rdRadio->serial, &QSerialPort::readyRead, this, &systemidentification::vRecebeDadosSerialPort);
 
     ui->serialPortBox->clear();
     ui->baudRateBox->clear();
@@ -75,9 +75,34 @@ void systemidentification::vConfigureInterface()
         ui->serialPortBox->addItem(list.first(), list);
     }
     //Radio
+
+    //Graficos
+    chartViewVx = new QChartView(chartConfiguraGrafico("Vx", "(m/s)"));
+    chartViewVx->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    chartViewVx->setMaximumSize(550,300);
+    chartViewVx->setMinimumSize(100,100);
+
+    chartViewVy = new QChartView(chartConfiguraGrafico("Vy", "(m/s)"));
+    chartViewVy->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    chartViewVy->setMaximumSize(550,300);
+    chartViewVy->setMinimumSize(100,100);
+
+    chartViewVw = new QChartView(chartConfiguraGrafico("Vw", "(rad/s)"));
+    chartViewVw->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    chartViewVw->setMaximumSize(550,300);
+    chartViewVw->setMinimumSize(100,100);
+
+    ui->layoutGraphs->addWidget(chartViewVx);
+    ui->layoutGraphs->addWidget(chartViewVy);
+    ui->layoutGraphs->addWidget(chartViewVw);
+
+    chartViewVx->setRenderHint(QPainter::Antialiasing, true);
+    chartViewVy->setRenderHint(QPainter::Antialiasing, true);
+    chartViewVw->setRenderHint(QPainter::Antialiasing, true);
+    //Graficos
 }
 
-void systemidentification::vUpdateInterface()
+void systemidentification::vAtualizaInterface()
 {
 //    if((ui->le_ConfigGerais_FPS->text().toFloat() > dFPS || ui->le_ConfigGerais_FPS->text().toFloat() < dFPS) && ui->le_ConfigGerais_FPS->text().toFloat() > 0)
 //        dFPS = ui->le_ConfigGerais_FPS->text().toFloat();
@@ -105,25 +130,25 @@ void systemidentification::vUpdateInterface()
     fEscalaDesenhoX = (tamanhoCampo.x() + iOffsetCampo*2) / tamanhoLabel.x();
     fEscalaDesenhoY = (tamanhoCampo.y() + iOffsetCampo*2) / tamanhoLabel.y();
 
-    if(dmField->vt2dEscalas().distanceToPoint(QVector2D(fEscalaDesenhoX, fEscalaDesenhoY)) > 1)
+    if(dmCampo->vt2dEscalas().distanceToPoint(QVector2D(fEscalaDesenhoX, fEscalaDesenhoY)) > 1)
     {
-        delete dmField; dmField = nullptr;
-        delete pmFieldImage; pmFieldImage = nullptr;
-        pmFieldImage = new QPixmap(tamanhoLabel.x(),tamanhoLabel.y());
+        delete dmCampo; dmCampo = nullptr;
+        delete pmImagemCampo; pmImagemCampo = nullptr;
+        pmImagemCampo = new QPixmap(tamanhoLabel.x(),tamanhoLabel.y());
 
-        dmField = new drawMap(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
+        dmCampo = new drawMap(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
                                     futbolEnvironment->iPegaLarguraGol(), futbolEnvironment->iPegaProfundidadeGol(),
                                     futbolEnvironment->iPegaLarguraAreaPenalty(), futbolEnvironment->iPegaProfundidadeAreaPenalty());
     }
 
     //Desenha os campos
-    dmField->vDesenhaAmbiente(futbolEnvironment, *pmFieldImage);
+    dmCampo->vDesenhaAmbiente(futbolEnvironment, *pmImagemCampo);
 
 
     //Desenha o traço do robô monitorado
     if(iTamanhoTracoRobo > 0)
     {
-        dmField->vDesenhaPontos(futbolEnvironment->vtBufferRoboAliadosKALMAN[ui->robotID->value()], *pmFieldImage, Qt::red, 2.5);
+        dmCampo->vDesenhaPontos(futbolEnvironment->vtBufferRoboAliadosKALMAN[ui->robotID->value()], *pmImagemCampo, Qt::red, 2.5);
     }
 
     //Desenha a direcao em que os robos estao mirando e caso algum queira chutar o mesmo eh circulado em vermelho
@@ -139,7 +164,7 @@ void systemidentification::vUpdateInterface()
             vt2dAnguloRobo.append(atbRobo.vt2dPosicaoAtual);
             vt2dAnguloRobo.append(atbRobo.vt2dPosicaoAtual + QVector2D(150*qCos(atbRobo.rotation), 150*qSin(atbRobo.rotation)));
 
-            dmField->vDesenhaLinhas(vt2dAnguloRobo, *pmFieldImage, QColor(255,120,0));//Direcao que o robo esta olhando na cor laranja
+            dmCampo->vDesenhaLinhas(vt2dAnguloRobo, *pmImagemCampo, QColor(255,120,0));//Direcao que o robo esta olhando na cor laranja
 
         }
     }
@@ -153,7 +178,7 @@ void systemidentification::vUpdateInterface()
             vt2dAnguloRobo.append(atbRobo.vt2dPosicaoAtual);
             vt2dAnguloRobo.append(atbRobo.vt2dPosicaoAtual + QVector2D(150*qCos(atbRobo.rotation), 150*qSin(atbRobo.rotation)));
 
-            dmField->vDesenhaLinhas(vt2dAnguloRobo, *pmFieldImage, QColor(255,120,0));//Direcao que o adversario esta olhando
+            dmCampo->vDesenhaLinhas(vt2dAnguloRobo, *pmImagemCampo, QColor(255,120,0));//Direcao que o adversario esta olhando
         }
     }
 
@@ -168,19 +193,19 @@ void systemidentification::vUpdateInterface()
     FPS = FPS/iFPSCounter.size();
     etmFPS.restart();
 
-    dmField->vMostrarFPS(FPS, *pmFieldImage);
-    ui->fieldImage->setPixmap(*pmFieldImage);
+    dmCampo->vMostrarFPS(FPS, *pmImagemCampo);
+    ui->fieldImage->setPixmap(*pmImagemCampo);
 
 
 }
 
-void systemidentification::vRobotColorChanged(int index)
+void systemidentification::vCorRoboMudou(int index)
 {
     Time color = static_cast<Time>(ui->robotColor->itemData(index).toInt());
     futbolEnvironment->CorTime = color;
 }
 
-void systemidentification::vUpdateField()
+void systemidentification::vAtualizaCampo()
 {
     const SSL_WrapperPacket _pkgUltimoPacoteRecebido = RoboController.getLastVision();
 
@@ -196,7 +221,7 @@ void systemidentification::vUpdateField()
             const SSL_DetectionFrame & frameDeteccao = _pkgUltimoPacoteRecebido.detection();
             Time timeAtual = static_cast<Time>(ui->robotColor->itemData(ui->robotColor->currentIndex()).toInt());
 
-            vDetectRobot(frameDeteccao);
+            vDetectaRobo(frameDeteccao);
 
             //Atualiza as informacoes da bola
             if(frameDeteccao.balls_size() > 0)
@@ -205,7 +230,7 @@ void systemidentification::vUpdateField()
 
                 for(int n=0; n < iNumeroBolas; ++n)
                 {
-                    vUpdateBall(frameDeteccao, n);
+                    vAtualizaBola(frameDeteccao, n);
                 }
             }
 
@@ -227,12 +252,12 @@ void systemidentification::vUpdateField()
 
             for(int n=0; n < iNumeroRobosAliados; ++n)
             {
-                vUpdateAlly(frameDeteccao, timeAtual, n);
+                vAtualizaAliado(frameDeteccao, timeAtual, n);
             }
 
             for(int n=0; n < iNumeroRobosAdversarios; ++n)
             {
-                vUpdateOponnent(frameDeteccao, timeAtual, n);
+                vAtualizaOponente(frameDeteccao, timeAtual, n);
             }
 
             //Conta quantos robos aliados tem em campo
@@ -250,7 +275,7 @@ void systemidentification::vUpdateField()
         {
             const SSL_GeometryData & frameGeometria = _pkgUltimoPacoteRecebido.geometry();
             bool campoMudou = false;
-            vUpdateGeometry(frameGeometria, campoMudou);
+            vAtualizaGeometria(frameGeometria, campoMudou);
 
             if(campoMudou == true)
             {
@@ -264,25 +289,25 @@ void systemidentification::vUpdateField()
                 float fEscalaDesenhoX = (tamanhoCampo.x() + iOffsetCampo*2) / tamanhoLabel.x(),
                       fEscalaDesenhoY = (tamanhoCampo.y() + iOffsetCampo*2) / tamanhoLabel.y();
 
-                if(pmFieldImage == nullptr)
+                if(pmImagemCampo == nullptr)
                 {
-                    pmFieldImage = new QPixmap(tamanhoLabel.x(), tamanhoLabel.y());
+                    pmImagemCampo = new QPixmap(tamanhoLabel.x(), tamanhoLabel.y());
                 }
                 else
                 {
-                    delete pmFieldImage;
-                    pmFieldImage = new QPixmap(tamanhoLabel.x(), tamanhoLabel.y());
+                    delete pmImagemCampo;
+                    pmImagemCampo = new QPixmap(tamanhoLabel.x(), tamanhoLabel.y());
                 }
 
-                if(dmField == nullptr)
+                if(dmCampo == nullptr)
                 {
-                    dmField = new drawMap(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
+                    dmCampo = new drawMap(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
                                                  futbolEnvironment->iPegaLarguraGol(), futbolEnvironment->iPegaProfundidadeGol(),
                                                  futbolEnvironment->iPegaLarguraAreaPenalty(), futbolEnvironment->iPegaProfundidadeAreaPenalty());
                 }
                 else
                 {
-                    dmField->vMudarDimensoes(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
+                    dmCampo->vMudarDimensoes(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
                                                     futbolEnvironment->iPegaLarguraGol(), futbolEnvironment->iPegaProfundidadeGol(),
                                                     futbolEnvironment->iPegaLarguraAreaPenalty(), futbolEnvironment->iPegaProfundidadeAreaPenalty());
                 }
@@ -398,7 +423,7 @@ void systemidentification::vUpdateField()
     }
 }
 
-void systemidentification::vDetectRobot(SSL_DetectionFrame frameDeteccao)
+void systemidentification::vDetectaRobo(SSL_DetectionFrame frameDeteccao)
 {
     Bola blBola;
     Atributos atbAtributosRobo;
@@ -439,7 +464,7 @@ void systemidentification::vDetectRobot(SSL_DetectionFrame frameDeteccao)
     }
 }
 
-void systemidentification::vUpdateBall(SSL_DetectionFrame frameDeteccao, int nBola)
+void systemidentification::vAtualizaBola(SSL_DetectionFrame frameDeteccao, int nBola)
 {
     const SSL_DetectionBall & bola = frameDeteccao.balls(nBola);
     Bola blBola;
@@ -461,7 +486,7 @@ void systemidentification::vUpdateBall(SSL_DetectionFrame frameDeteccao, int nBo
     futbolEnvironment->vSetaBola(&blBola);
 }
 
-void systemidentification::vUpdateAlly(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo)
+void systemidentification::vAtualizaAliado(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo)
 {
     SSL_DetectionRobot roboAliado;
     timeAtual == timeAzul ? roboAliado = frameDeteccao.robots_blue(nRobo) : roboAliado = frameDeteccao.robots_yellow(nRobo);
@@ -491,7 +516,7 @@ void systemidentification::vUpdateAlly(SSL_DetectionFrame frameDeteccao, Time ti
     }
 }
 
-void systemidentification::vUpdateOponnent(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo)
+void systemidentification::vAtualizaOponente(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo)
 {
     SSL_DetectionRobot roboAdversario;
     //Se o nosso time é o azul devemos pegar os robos amarelos e vice-versa
@@ -521,7 +546,7 @@ void systemidentification::vUpdateOponnent(SSL_DetectionFrame frameDeteccao, Tim
     }
 }
 
-void systemidentification::vUpdateGeometry(SSL_GeometryData frameGeometria, bool &tamanhoCampoMudou)
+void systemidentification::vAtualizaGeometria(SSL_GeometryData frameGeometria, bool &tamanhoCampoMudou)
 {
     const SSL_GeometryFieldSize& geometriaCampo = frameGeometria.field();
     const google::protobuf::RepeatedPtrField<SSL_FieldCicularArc>& arcosCampo = geometriaCampo.field_arcs();
@@ -571,7 +596,7 @@ void systemidentification::vUpdateGeometry(SSL_GeometryData frameGeometria, bool
         ui->startButton->setEnabled(true);
 }
 
-void systemidentification::vConnectNetwork()
+void systemidentification::vConectarRede()
 {
     ui->connectVision->setText(QStringLiteral("Disconnect"));
 
@@ -583,16 +608,16 @@ void systemidentification::vConnectNetwork()
     udpSSLVision->setMulticastInterface(ifInterfaceLocal.at(ui->networkInterfaceBox->currentIndex()));
     udpSSLVision->joinMulticastGroup(haEnderecoGrupoVisao);
 
-    connect(udpSSLVision, &QUdpSocket::readyRead, this, &systemidentification::vProcessVision);
+    connect(udpSSLVision, &QUdpSocket::readyRead, this, &systemidentification::vProcessaVisao);
 
     ui->connectVision->disconnect(SIGNAL(clicked()));
-    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vDisconnectNetwork);
+    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vDesconectarRede);
 
     ui->startButton->setEnabled(true);
     ui->stopButton->setEnabled(true);
 }
 
-void systemidentification::vDisconnectNetwork()
+void systemidentification::vDesconectarRede()
 {
     ui->connectVision->setText("Connect");
 
@@ -600,13 +625,13 @@ void systemidentification::vDisconnectNetwork()
     udpSSLVision->close();
 
     ui->connectVision->disconnect(SIGNAL(clicked()));
-    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vConnectNetwork);
+    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vConectarRede);
 
     ui->startButton->setEnabled(false);
     ui->stopButton->setEnabled(false);
 }
 
-void systemidentification::vProcessVision()
+void systemidentification::vProcessaVisao()
 {
     while(udpSSLVision->hasPendingDatagrams())
     {
@@ -620,11 +645,11 @@ void systemidentification::vProcessVision()
 
         RoboController.addVision(sslvision);
 
-        vUpdateField();
+        vAtualizaCampo();
     }
 }
 
-void systemidentification::vConnectSerialPort(const ConfiguracaoRadio &ConfiguracoesRadio)
+void systemidentification::vConectarSerialPort(const ConfiguracaoRadio &ConfiguracoesRadio)
 {
     rdRadio->setConfig(&ConfiguracoesRadio);
 
@@ -633,38 +658,38 @@ void systemidentification::vConnectSerialPort(const ConfiguracaoRadio &Configura
         bool bRadioConectado = rdRadio->configureSerialPort();
 
         if(bRadioConectado == false)
-            vGetRadioError(rdRadio->serial->errorString());
+            vTrataErroRadio(rdRadio->serial->errorString());
         else
         {
-            vGetRadioError(QStringLiteral("Connected"));
+            vTrataErroRadio(QStringLiteral("Connected"));
         }
     }
     else
     {
         rdRadio->closePort();
-        vGetRadioError(QStringLiteral("Disconnected"));
+        vTrataErroRadio(QStringLiteral("Disconnected"));
     }
 }
 
-void systemidentification::vGetRadioError(const QString &strErro)
+void systemidentification::vTrataErroRadio(const QString &strErro)
 {
     ui->statusBar->showMessage(strErro, 5000);//Mostra o erro durante 5 segundos
 
     if(strErro == QLatin1String("Connected"))
     {
         disconnect(ui->connectRadio, SIGNAL(clicked()), nullptr, nullptr );
-        connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vDisconnectRadio);
+        connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vDesconectarRadio);
         ui->connectRadio->setText(QStringLiteral("Disconnect"));
     }
     else if(strErro == QLatin1String("Disconnected"))
     {
         disconnect(ui->connectRadio, SIGNAL(clicked()), nullptr, nullptr );
-        connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vConnectRadio );
+        connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vConectarRadio );
         ui->connectRadio->setText(QStringLiteral("Connect"));
     }
 }
 
-void systemidentification::vGetPacketError(ErrorCode erro)
+void systemidentification::vTrataErroPacote(ErrorCode erro)
 {
     switch (erro)
     {
@@ -699,7 +724,7 @@ void systemidentification::vGetPacketError(ErrorCode erro)
     }
 }
 
-void systemidentification::vRefreshPorts()
+void systemidentification::vAtualizaPortas()
 {
     ui->serialPortBox->clear();
 
@@ -711,7 +736,7 @@ void systemidentification::vRefreshPorts()
     }
 }
 
-void systemidentification::vConnectRadio()
+void systemidentification::vConectarRadio()
 {
     ConfiguracaoRadio configRadio;
 
@@ -724,19 +749,19 @@ void systemidentification::vConnectRadio()
     configRadio.stopBits = QSerialPort::StopBits::OneStop;
     configRadio.localEchoEnabled = false;
 
-    vConnectSerialPort(configRadio);
+    vConectarSerialPort(configRadio);
 }
 
-void systemidentification::vDisconnectRadio()
+void systemidentification::vDesconectarRadio()
 {
     ConfiguracaoRadio configRadio;
 
     configRadio.bConectar = false;
 
-    vConnectSerialPort(configRadio);
+    vConectarSerialPort(configRadio);
 }
 
-void systemidentification::vGetSerialPortData()
+void systemidentification::vRecebeDadosSerialPort()
 {
     QByteArray PacoteRecebido;
     ErrorCode erro;
@@ -747,7 +772,7 @@ void systemidentification::vGetSerialPortData()
     {
         PacoteRecebido.clear();
 
-        vGetPacketError(erro);
+        vTrataErroPacote(erro);
 
         return;
     }
@@ -776,4 +801,43 @@ void systemidentification::vGetSerialPortData()
     }
 
 
+}
+
+QChart *systemidentification::chartConfiguraGrafico(QString _velocidade, QString _unidade)
+{
+    //![1]
+    QChart *chart = new QChart();
+    //chart->setTitle("Teste");
+    chart->legend()->setVisible(true);
+    //![1]
+
+    //![2]
+    QLineSeries *series = new QLineSeries(chart);
+    series->setName(_velocidade + " - Sent");
+    series->append(0,0);
+    series->append(10,10);
+    chart->addSeries(series);
+    QLineSeries *series1 = new QLineSeries(chart);
+    series1->setName(_velocidade + " - Measured");
+    series1->append(2,2);
+    series1->append(8,8);
+    chart->addSeries(series1);
+    //![2]
+
+    //![3]
+    chart->createDefaultAxes();
+    chart->axes(Qt::Horizontal).first()->setRange(0, 10);
+    chart->axes(Qt::Horizontal).first()->setTitleText("t (s)");
+    chart->axes(Qt::Vertical).first()->setRange(-5, 5);
+    chart->axes(Qt::Vertical).first()->setTitleText("v "+_unidade);
+    //![3]
+    //!
+    //![4]
+    // Add space to label to add space between labels and axis
+    QValueAxis *axisY = qobject_cast<QValueAxis*>(chart->axes(Qt::Vertical).first());
+    Q_ASSERT(axisY);
+    axisY->setLabelFormat("%.1f  ");
+    //![4]
+
+    return chart;
 }

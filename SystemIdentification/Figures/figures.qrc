@@ -35,5 +35,13 @@
         <file>Leds/triang_purple.svg</file>
         <file>Leds/triang_red.svg</file>
         <file>Leds/triang_yellow.svg</file>
+        <file>configuracoes.png</file>
+        <file>connect.png</file>
+        <file>Ident.png</file>
+        <file>plotter.png</file>
+        <file>refresh.png</file>
+        <file>salvar.png</file>
+        <file>ssl.png</file>
     </qresource>
+    <qresource prefix="/"/>
 </RCC>
