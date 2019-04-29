@@ -277,12 +277,33 @@
                  <height>25</height>
                 </size>
                </property>
+               <property name="cursor">
+                <cursorShape>ArrowCursor</cursorShape>
+               </property>
+               <property name="statusTip">
+                <string>To be Implemented</string>
+               </property>
                <property name="text">
                 <string>Create Model</string>
                </property>
                <property name="icon">
                 <iconset resource="Figures/figures.qrc">
                  <normaloff>:/Images/plotter.png</normaloff>:/Images/plotter.png</iconset>
+               </property>
+               <property name="checkable">
+                <bool>false</bool>
+               </property>
+               <property name="checked">
+                <bool>false</bool>
+               </property>
+               <property name="autoDefault">
+                <bool>false</bool>
+               </property>
+               <property name="default">
+                <bool>false</bool>
+               </property>
+               <property name="flat">
+                <bool>false</bool>
                </property>
               </widget>
              </item>
