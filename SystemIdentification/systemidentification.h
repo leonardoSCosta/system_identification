@@ -26,6 +26,8 @@
 #include "Ambiente/futbolenvironment.h"
 #include "Map/drawmap.h"
 
+#include "PRBSGenerator/prbsgenerator.h"
+
 namespace Ui {
 class systemidentification;
 }
@@ -50,9 +52,12 @@ private:
     drawMap *dmCampo;
 
     QChartView *chartViewVx, *chartViewVy, *chartViewVw;
+    QVector<QLineSeries *> *serieVx, *serieVy, *serieVw;
 
     void vConfiguraInterface();
-    QChart *chartConfiguraGrafico(QString _velocidade, QString _unidade);
+    QChart *chartConfiguraGrafico(QString _velocidade, QString _unidade, QVector<QLineSeries*> *serie);
+    void vAtualizaGraficos();
+
 private slots:
     void vAtualizaInterface();
     void vCorRoboMudou(int index);
@@ -88,6 +93,22 @@ private slots:
     void vConectarRadio();
     void vDesconectarRadio();
     void vRecebeDadosSerialPort();
+//=============================================================== Signal generation =================================
+
+    void on_startButton_clicked();
+
+    void on_antialiasingCheck_toggled(bool checked);
+
+    void on_switchingTimeBox_valueChanged(int arg1);
+
+public:
+    double dCurrentOutputX;
+private:
+    PRBSGenerator *prbsGen;
+    QTimer *tmrTimerPRBS;
+
+public slots:
+    void vGetPRBSValue();
 };
 
 #endif // SYSTEMIDENTIFICATION_H

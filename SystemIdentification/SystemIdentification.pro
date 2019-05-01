@@ -44,6 +44,7 @@ SOURCES += \
         Network/geral.cpp \
         Network/robofeicontroller.cpp \
         Network/robofeinetwork.cpp \
+        PRBSGenerator/prbsgenerator.cpp \
         Radio/radiobase.cpp \
         main.cpp \
         systemidentification.cpp
@@ -57,6 +58,7 @@ HEADERS += \
         Network/geral.h \
         Network/robofeicontroller.h \
         Network/robofeinetwork.h \
+        PRBSGenerator/prbsgenerator.h \
         Radio/radiobase.h \
         systemidentification.h
 

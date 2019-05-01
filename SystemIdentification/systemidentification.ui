@@ -2,12 +2,15 @@
 <ui version="4.0">
  <class>systemidentification</class>
  <widget class="QMainWindow" name="systemidentification">
+  <property name="windowModality">
+   <enum>Qt::NonModal</enum>
+  </property>
   <property name="geometry">
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>595</width>
-    <height>527</height>
+    <width>601</width>
+    <height>533</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -385,23 +388,10 @@
             </layout>
            </widget>
           </item>
-          <item row="2" column="1">
-           <widget class="QGroupBox" name="groupSignalParameter">
-            <property name="title">
-             <string>Signal Parameters</string>
-            </property>
-            <property name="flat">
-             <bool>false</bool>
-            </property>
-            <property name="checkable">
-             <bool>false</bool>
-            </property>
-           </widget>
-          </item>
           <item row="1" column="0" rowspan="2">
            <widget class="QLabel" name="fieldImage">
             <property name="sizePolicy">
-             <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+             <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
               <horstretch>0</horstretch>
               <verstretch>0</verstretch>
              </sizepolicy>
@@ -415,7 +405,7 @@
             <property name="maximumSize">
              <size>
               <width>1200</width>
-              <height>700</height>
+              <height>601</height>
              </size>
             </property>
             <property name="frameShape">
@@ -439,87 +429,275 @@
            </widget>
           </item>
           <item row="3" column="0">
-           <layout class="QHBoxLayout" name="layoutGraphs"/>
+           <layout class="QHBoxLayout" name="layoutGraphs">
+            <property name="spacing">
+             <number>0</number>
+            </property>
+           </layout>
           </item>
           <item row="1" column="1">
-           <widget class="QGroupBox" name="groupSignals">
+           <widget class="QToolBox" name="toolBox">
             <property name="sizePolicy">
-             <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+             <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
               <horstretch>0</horstretch>
               <verstretch>0</verstretch>
              </sizepolicy>
             </property>
-            <property name="title">
-             <string>Signals</string>
+            <property name="maximumSize">
+             <size>
+              <width>200</width>
+              <height>200</height>
+             </size>
             </property>
-            <layout class="QVBoxLayout" name="verticalLayout_3">
-             <item>
-              <widget class="QRadioButton" name="signalPRBS">
-               <property name="statusTip">
-                <string>Pseudo Random Binary Signal</string>
-               </property>
-               <property name="whatsThis">
-                <string/>
-               </property>
-               <property name="accessibleName">
-                <string/>
-               </property>
-               <property name="text">
-                <string>PRBS</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QRadioButton" name="signalGBN">
-               <property name="statusTip">
-                <string>Generalized Binary Noise</string>
-               </property>
-               <property name="whatsThis">
-                <string/>
-               </property>
-               <property name="accessibleName">
-                <string/>
-               </property>
-               <property name="text">
-                <string>GBN</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <layout class="QHBoxLayout" name="horizontalLayout_2">
-               <item>
-                <widget class="QRadioButton" name="signalOther">
-                 <property name="text">
-                  <string>Others</string>
-                 </property>
-                </widget>
-               </item>
-               <item>
-                <widget class="QPushButton" name="defineSignal">
-                 <property name="sizePolicy">
-                  <sizepolicy hsizetype="Minimum" vsizetype="Minimum">
-                   <horstretch>0</horstretch>
-                   <verstretch>0</verstretch>
-                  </sizepolicy>
-                 </property>
-                 <property name="maximumSize">
-                  <size>
-                   <width>70</width>
-                   <height>25</height>
-                  </size>
-                 </property>
-                 <property name="text">
-                  <string>Define</string>
-                 </property>
-                 <property name="icon">
-                  <iconset resource="Figures/figures.qrc">
-                   <normaloff>:/Images/configuracoes.png</normaloff>:/Images/configuracoes.png</iconset>
-                 </property>
-                </widget>
-               </item>
-              </layout>
-             </item>
-            </layout>
+            <property name="frameShape">
+             <enum>QFrame::Box</enum>
+            </property>
+            <property name="frameShadow">
+             <enum>QFrame::Plain</enum>
+            </property>
+            <property name="lineWidth">
+             <number>1</number>
+            </property>
+            <property name="midLineWidth">
+             <number>0</number>
+            </property>
+            <property name="tabSpacing">
+             <number>0</number>
+            </property>
+            <widget class="QWidget" name="pageSignals" native="true">
+             <attribute name="label">
+              <string>Signals</string>
+             </attribute>
+             <layout class="QFormLayout" name="formLayout_4">
+              <item row="0" column="0">
+               <widget class="QRadioButton" name="signalPRBS">
+                <property name="statusTip">
+                 <string>Pseudo Random Binary Signal</string>
+                </property>
+                <property name="whatsThis">
+                 <string/>
+                </property>
+                <property name="accessibleName">
+                 <string/>
+                </property>
+                <property name="text">
+                 <string>PRBS</string>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="1">
+               <widget class="QRadioButton" name="signalGBN">
+                <property name="statusTip">
+                 <string>Generalized Binary Noise</string>
+                </property>
+                <property name="whatsThis">
+                 <string/>
+                </property>
+                <property name="accessibleName">
+                 <string/>
+                </property>
+                <property name="text">
+                 <string>GBN</string>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="0">
+               <widget class="QRadioButton" name="signalStep">
+                <property name="text">
+                 <string>Step</string>
+                </property>
+               </widget>
+              </item>
+              <item row="2" column="0" colspan="2">
+               <layout class="QHBoxLayout" name="horizontalLayout_2">
+                <item>
+                 <widget class="QRadioButton" name="signalOther">
+                  <property name="text">
+                   <string>Others</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QPushButton" name="defineSignal">
+                  <property name="sizePolicy">
+                   <sizepolicy hsizetype="Minimum" vsizetype="Minimum">
+                    <horstretch>0</horstretch>
+                    <verstretch>0</verstretch>
+                   </sizepolicy>
+                  </property>
+                  <property name="maximumSize">
+                   <size>
+                    <width>70</width>
+                    <height>25</height>
+                   </size>
+                  </property>
+                  <property name="text">
+                   <string>Define</string>
+                  </property>
+                  <property name="icon">
+                   <iconset resource="Figures/figures.qrc">
+                    <normaloff>:/Images/configuracoes.png</normaloff>:/Images/configuracoes.png</iconset>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+             </layout>
+            </widget>
+            <widget class="QWidget" name="pageSignalParameters" native="true">
+             <attribute name="label">
+              <string>Signal Parameters</string>
+             </attribute>
+             <layout class="QFormLayout" name="formLayout_3">
+              <property name="horizontalSpacing">
+               <number>2</number>
+              </property>
+              <property name="verticalSpacing">
+               <number>2</number>
+              </property>
+              <property name="leftMargin">
+               <number>1</number>
+              </property>
+              <property name="topMargin">
+               <number>1</number>
+              </property>
+              <property name="rightMargin">
+               <number>1</number>
+              </property>
+              <property name="bottomMargin">
+               <number>1</number>
+              </property>
+              <item row="0" column="0">
+               <widget class="QLabel" name="label_6">
+                <property name="maximumSize">
+                 <size>
+                  <width>100</width>
+                  <height>25</height>
+                 </size>
+                </property>
+                <property name="statusTip">
+                 <string>Maximum signal value.</string>
+                </property>
+                <property name="text">
+                 <string>Amplitude</string>
+                </property>
+                <property name="scaledContents">
+                 <bool>false</bool>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="1">
+               <widget class="QDoubleSpinBox" name="amplitudeBox">
+                <property name="maximumSize">
+                 <size>
+                  <width>100</width>
+                  <height>25</height>
+                 </size>
+                </property>
+                <property name="suffix">
+                 <string> m/s</string>
+                </property>
+                <property name="decimals">
+                 <number>1</number>
+                </property>
+                <property name="maximum">
+                 <double>3.000000000000000</double>
+                </property>
+                <property name="singleStep">
+                 <double>0.100000000000000</double>
+                </property>
+                <property name="value">
+                 <double>1.000000000000000</double>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="0">
+               <widget class="QLabel" name="label_7">
+                <property name="maximumSize">
+                 <size>
+                  <width>100</width>
+                  <height>25</height>
+                 </size>
+                </property>
+                <property name="statusTip">
+                 <string>It's the value which the signal will oscillate upon.</string>
+                </property>
+                <property name="text">
+                 <string>Base value</string>
+                </property>
+                <property name="scaledContents">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="1">
+               <widget class="QDoubleSpinBox" name="baseValueBox">
+                <property name="maximumSize">
+                 <size>
+                  <width>100</width>
+                  <height>25</height>
+                 </size>
+                </property>
+                <property name="prefix">
+                 <string/>
+                </property>
+                <property name="suffix">
+                 <string> m/s</string>
+                </property>
+                <property name="decimals">
+                 <number>1</number>
+                </property>
+                <property name="maximum">
+                 <double>3.000000000000000</double>
+                </property>
+                <property name="singleStep">
+                 <double>0.100000000000000</double>
+                </property>
+               </widget>
+              </item>
+              <item row="2" column="0">
+               <widget class="QLabel" name="label_8">
+                <property name="maximumSize">
+                 <size>
+                  <width>100</width>
+                  <height>25</height>
+                 </size>
+                </property>
+                <property name="statusTip">
+                 <string>It's the time which the signal maintains constant.</string>
+                </property>
+                <property name="text">
+                 <string>Switching time</string>
+                </property>
+               </widget>
+              </item>
+              <item row="2" column="1">
+               <widget class="QSpinBox" name="switchingTimeBox">
+                <property name="maximumSize">
+                 <size>
+                  <width>100</width>
+                  <height>25</height>
+                 </size>
+                </property>
+                <property name="suffix">
+                 <string> ms</string>
+                </property>
+                <property name="minimum">
+                 <number>0</number>
+                </property>
+                <property name="maximum">
+                 <number>500</number>
+                </property>
+                <property name="value">
+                 <number>100</number>
+                </property>
+                <property name="displayIntegerBase">
+                 <number>10</number>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
            </widget>
           </item>
          </layout>
@@ -822,6 +1000,15 @@
             <property name="title">
              <string>Others</string>
             </property>
+            <layout class="QFormLayout" name="formLayout_2">
+             <item row="0" column="0">
+              <widget class="QCheckBox" name="antialiasingCheck">
+               <property name="text">
+                <string>Turn on antialiasing</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
            </widget>
           </item>
          </layout>
@@ -837,7 +1024,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>595</width>
+     <width>601</width>
      <height>22</height>
     </rect>
    </property>

@@ -14,6 +14,17 @@ systemidentification::systemidentification(QWidget *parent) :
     etmFPS.start();
     iFPSCounter.clear();
 
+    prbsGen = new PRBSGenerator();
+
+    tmrTimerPRBS = new QTimer(this);
+    connect(tmrTimerPRBS, &QTimer::timeout, this, &systemidentification::vGetPRBSValue);
+
+    dCurrentOutputX = 0;
+
+    serieVx = new QVector<QLineSeries*>;
+    serieVy = new QVector<QLineSeries*>;
+    serieVw = new QVector<QLineSeries*>;
+
     vConfiguraInterface();
 }
 
@@ -77,52 +88,40 @@ void systemidentification::vConfiguraInterface()
     //Radio
 
     //Graficos
-    chartViewVx = new QChartView(chartConfiguraGrafico("Vx", "(m/s)"));
+    QChart::ChartTheme tema = QChart::ChartTheme::ChartThemeDark;
+    chartViewVx = new QChartView(chartConfiguraGrafico("Vx", "(m/s)", serieVx));
     chartViewVx->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    chartViewVx->setMaximumSize(550,300);
+    chartViewVx->setMaximumSize(800,300);
     chartViewVx->setMinimumSize(100,100);
+    chartViewVx->chart()->setMargins(QMargins(10,10,10,10));
+    chartViewVx->chart()->setTheme(tema);
 
-    chartViewVy = new QChartView(chartConfiguraGrafico("Vy", "(m/s)"));
+    chartViewVy = new QChartView(chartConfiguraGrafico("Vy", "(m/s)", serieVy));
     chartViewVy->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     chartViewVy->setMaximumSize(550,300);
     chartViewVy->setMinimumSize(100,100);
+    chartViewVy->chart()->setMargins(QMargins(10,10,10,10));
+    chartViewVy->chart()->setTheme(tema);
 
-    chartViewVw = new QChartView(chartConfiguraGrafico("Vw", "(rad/s)"));
+    chartViewVw = new QChartView(chartConfiguraGrafico("Vw", "(rad/s)", serieVw));
     chartViewVw->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     chartViewVw->setMaximumSize(550,300);
     chartViewVw->setMinimumSize(100,100);
+    chartViewVw->chart()->setMargins(QMargins(10,10,10,10));
+    chartViewVw->chart()->setTheme(tema);
 
     ui->layoutGraphs->addWidget(chartViewVx);
-    ui->layoutGraphs->addWidget(chartViewVy);
-    ui->layoutGraphs->addWidget(chartViewVw);
+    //ui->layoutGraphs->addWidget(chartViewVy);
+    //ui->layoutGraphs->addWidget(chartViewVw);
 
-    chartViewVx->setRenderHint(QPainter::Antialiasing, true);
-    chartViewVy->setRenderHint(QPainter::Antialiasing, true);
-    chartViewVw->setRenderHint(QPainter::Antialiasing, true);
+    chartViewVx->setRenderHint(QPainter::Antialiasing, false);
+    chartViewVy->setRenderHint(QPainter::Antialiasing, false);
+    chartViewVw->setRenderHint(QPainter::Antialiasing, false);
     //Graficos
 }
 
 void systemidentification::vAtualizaInterface()
 {
-//    if((ui->le_ConfigGerais_FPS->text().toFloat() > dFPS || ui->le_ConfigGerais_FPS->text().toFloat() < dFPS) && ui->le_ConfigGerais_FPS->text().toFloat() > 0)
-//        dFPS = ui->le_ConfigGerais_FPS->text().toFloat();
-
-//    if(ui->le_ConfigGerais_PacotesSairVisao->text().toInt() != iFramesParaSairDaVisao && ui->le_ConfigGerais_PacotesSairVisao->text().toInt() > 0)
-//        iFramesParaSairDaVisao = ui->le_ConfigGerais_PacotesSairVisao->text().toInt();
-
-//    if(iTamanhoBufferBola != ui->le_ConfigGerais_TamanhoBufferBola->text().toInt())
-//    {
-//        iTamanhoBufferBola = ui->le_ConfigGerais_TamanhoBufferBola->text().toInt();
-//        futbolEnvironment->vtBufferPosBolaVisao.clear();
-//    }
-
-//    if(iTamanhoTracoRobo != ui->le_ConfigGerais_TamanhoTraco->text().toInt())
-//    {
-//        vt2dTracoRobo.clear();
-//        iTamanhoTracoRobo = ui->le_ConfigGerais_TamanhoTraco->text().toInt();
-//    }
-
-
     //Campo
     float fEscalaDesenhoX, fEscalaDesenhoY;
     QVector2D tamanhoCampo = futbolEnvironment->vt2dPegaTamanhoCampo(), tamanhoLabel;
@@ -196,7 +195,7 @@ void systemidentification::vAtualizaInterface()
     dmCampo->vMostrarFPS(FPS, *pmImagemCampo);
     ui->fieldImage->setPixmap(*pmImagemCampo);
 
-
+    vAtualizaGraficos();
 }
 
 void systemidentification::vCorRoboMudou(int index)
@@ -211,8 +210,6 @@ void systemidentification::vAtualizaCampo()
 
     if(_pkgUltimoPacoteRecebido.ByteSize() > 0)
     {
-        mtTeste.lock();
-
         //Atualiza as informacoes dos robos e da bola
         //Aqui sera detectado se o robo saiu da visao ou entao, caso ele esteja no campo sera adicionada sua posicao atual
         //no vetor utilizado pelo kalman para calcular sua posicao real, o mesmo vale para a bola.
@@ -400,10 +397,8 @@ void systemidentification::vAtualizaCampo()
         if(futbolEnvironment->vtBufferPosBolaVisao.size() >= iTamanhoBufferBola)
         {
             vt2dKalmanBola = futbolEnvironment->vtBufferPosBolaVisao.constFirst();//vt2dKalmanBola = vt2dKALMANBola(futbolEnvironment->vtBufferPosBolaVisao);
-            //            qDebug()<<"Kalman Bola 1 : "<<vt2dKalmanBola<<"   Kalman Bola 2 : "<<vt2dKALMANBola2(blbola.vt2dPosicaoAtual,blbola.vt2dPosicaoAnterior) ;//"tempo: " << etmTeste.nsecsElapsed()/1e6;
             futbolEnvironment->vSetaPosicaoBola(vt2dKalmanBola);//Esta funcao ja atribui a posicao atual na anterior e a atual na atual
             futbolEnvironment->vtBufferBolaKALMAN.prepend(vt2dKalmanBola);
-            //            qDebug()<<"KALMANFILTER : "<<vt2dKalmanFilter() << "     bola sem filtro : "<<futbolEnvironment->vtBufferPosBola.at(0) <<"       filtrokalman : "<<vt2dKalmanBola;
 
             float fVelocidadeAuxiliar=0;
             fVelocidadeAuxiliar = ((futbolEnvironment->vt2dPosicaoAtualBola().distanceToPoint(
@@ -417,9 +412,6 @@ void systemidentification::vAtualizaCampo()
 
         if(futbolEnvironment->vtBufferBolaKALMAN.size() > iTamanhoBufferBola)
             futbolEnvironment->vtBufferBolaKALMAN.pop_back();
-
-        mtTeste.unlock();
-
     }
 }
 
@@ -803,7 +795,7 @@ void systemidentification::vRecebeDadosSerialPort()
 
 }
 
-QChart *systemidentification::chartConfiguraGrafico(QString _velocidade, QString _unidade)
+QChart *systemidentification::chartConfiguraGrafico(QString _velocidade, QString _unidade, QVector<QLineSeries *> *serie)
 {
     //![1]
     QChart *chart = new QChart();
@@ -812,24 +804,26 @@ QChart *systemidentification::chartConfiguraGrafico(QString _velocidade, QString
     //![1]
 
     //![2]
-    QLineSeries *series = new QLineSeries(chart);
-    series->setName(_velocidade + " - Sent");
-    series->append(0,0);
-    series->append(10,10);
-    chart->addSeries(series);
-    QLineSeries *series1 = new QLineSeries(chart);
-    series1->setName(_velocidade + " - Measured");
-    series1->append(2,2);
-    series1->append(8,8);
-    chart->addSeries(series1);
+    serie->append(new QLineSeries(chart));
+    serie->at(0)->setName(_velocidade + " - Sent");
+    serie->at(0)->append(0,0);
+    serie->at(0)->append(10,10);
+    chart->addSeries(serie->at(0));
+
+    serie->append(new QLineSeries(chart));
+    serie->at(1)->setName(_velocidade + " - Measured");
+    serie->at(1)->append(2,2);
+    serie->at(1)->append(8,8);
+    chart->addSeries(serie->at(1));
     //![2]
 
     //![3]
     chart->createDefaultAxes();
-    chart->axes(Qt::Horizontal).first()->setRange(0, 10);
+    chart->axes(Qt::Horizontal).first()->setRange(0, 255);
     chart->axes(Qt::Horizontal).first()->setTitleText("t (s)");
-    chart->axes(Qt::Vertical).first()->setRange(-5, 5);
+    chart->axes(Qt::Vertical).first()->setRange(0, 3);
     chart->axes(Qt::Vertical).first()->setTitleText("v "+_unidade);
+
     //![3]
     //!
     //![4]
@@ -840,4 +834,56 @@ QChart *systemidentification::chartConfiguraGrafico(QString _velocidade, QString
     //![4]
 
     return chart;
+}
+
+void systemidentification::vAtualizaGraficos()
+{
+    serieVx->at(0)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, dCurrentOutputX);
+}
+
+void systemidentification::on_startButton_clicked()
+{
+    if(ui->signalPRBS->isChecked())
+    {
+        prbsGen->setAmplitude(ui->amplitudeBox->value());
+        prbsGen->startPRBS();
+
+        serieVw->at(0)->clear();
+        serieVw->at(1)->clear();
+        serieVx->at(0)->clear();
+        serieVx->at(1)->clear();
+        serieVy->at(0)->clear();
+        serieVy->at(1)->clear();
+
+        if(ui->switchingTimeBox->value() > 0)
+            tmrTimerPRBS->start(ui->switchingTimeBox->value());
+        else
+            ui->statusBar->showMessage("You must use a switching time greater than 0", 2000);
+    }
+}
+
+void systemidentification::vGetPRBSValue()
+{
+    dCurrentOutputX = prbsGen->dGetValue();
+
+    if(dCurrentOutputX < 0)
+    {
+        serieVx->at(0)->clear();
+        prbsGen->startPRBS();
+    }
+}
+
+void systemidentification::on_antialiasingCheck_toggled(bool checked)
+{
+    chartViewVx->setRenderHint(QPainter::Antialiasing, checked);
+    chartViewVy->setRenderHint(QPainter::Antialiasing, checked);
+    chartViewVw->setRenderHint(QPainter::Antialiasing, checked);
+}
+
+void systemidentification::on_switchingTimeBox_valueChanged(int arg1)
+{
+    chartViewVx->chart()->axes(Qt::Horizontal).first()->setRange(0, 255*arg1/1e3);
+    chartViewVy->chart()->axes(Qt::Horizontal).first()->setRange(0, 255*arg1/1e3);
+    chartViewVw->chart()->axes(Qt::Horizontal).first()->setRange(0, 255*arg1/1e3);
+
 }
