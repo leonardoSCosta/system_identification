@@ -32,6 +32,14 @@ namespace Ui {
 class systemidentification;
 }
 
+enum Output
+{
+    X,
+    Y,
+    W,
+    None
+};
+
 using namespace QtCharts;
 class systemidentification : public QMainWindow
 {
@@ -102,7 +110,8 @@ private slots:
     void on_switchingTimeBox_valueChanged(int arg1);
 
 public:
-    double dCurrentOutputX;
+    double dCurrentOutputX, dCurrentOutputY, dCurrentOutputW;//Stores the current output signal
+    Output outCurrentOutput; //Stores the current output being excited
 private:
     PRBSGenerator *prbsGen;
     QTimer *tmrTimerPRBS;

@@ -19,7 +19,8 @@ systemidentification::systemidentification(QWidget *parent) :
     tmrTimerPRBS = new QTimer(this);
     connect(tmrTimerPRBS, &QTimer::timeout, this, &systemidentification::vGetPRBSValue);
 
-    dCurrentOutputX = 0;
+    dCurrentOutputX = dCurrentOutputY = dCurrentOutputW = 0;
+    outCurrentOutput = X;
 
     serieVx = new QVector<QLineSeries*>;
     serieVy = new QVector<QLineSeries*>;
@@ -91,7 +92,7 @@ void systemidentification::vConfiguraInterface()
     QChart::ChartTheme tema = QChart::ChartTheme::ChartThemeDark;
     chartViewVx = new QChartView(chartConfiguraGrafico("Vx", "(m/s)", serieVx));
     chartViewVx->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    chartViewVx->setMaximumSize(800,300);
+    chartViewVx->setMaximumSize(550,300);
     chartViewVx->setMinimumSize(100,100);
     chartViewVx->chart()->setMargins(QMargins(10,10,10,10));
     chartViewVx->chart()->setTheme(tema);
@@ -111,8 +112,8 @@ void systemidentification::vConfiguraInterface()
     chartViewVw->chart()->setTheme(tema);
 
     ui->layoutGraphs->addWidget(chartViewVx);
-    //ui->layoutGraphs->addWidget(chartViewVy);
-    //ui->layoutGraphs->addWidget(chartViewVw);
+    ui->layoutGraphs->addWidget(chartViewVy);
+    ui->layoutGraphs->addWidget(chartViewVw);
 
     chartViewVx->setRenderHint(QPainter::Antialiasing, false);
     chartViewVy->setRenderHint(QPainter::Antialiasing, false);
@@ -819,7 +820,7 @@ QChart *systemidentification::chartConfiguraGrafico(QString _velocidade, QString
 
     //![3]
     chart->createDefaultAxes();
-    chart->axes(Qt::Horizontal).first()->setRange(0, 255);
+    chart->axes(Qt::Horizontal).first()->setRange(0, 10);
     chart->axes(Qt::Horizontal).first()->setTitleText("t (s)");
     chart->axes(Qt::Vertical).first()->setRange(0, 3);
     chart->axes(Qt::Vertical).first()->setTitleText("v "+_unidade);
@@ -838,11 +839,23 @@ QChart *systemidentification::chartConfiguraGrafico(QString _velocidade, QString
 
 void systemidentification::vAtualizaGraficos()
 {
-    serieVx->at(0)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, dCurrentOutputX);
+    if(outCurrentOutput == X)
+    {
+        serieVx->at(0)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, dCurrentOutputX);
+    }
+    else if(outCurrentOutput == Y)
+    {
+        serieVy->at(0)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, dCurrentOutputY);
+    }
+    else if(outCurrentOutput == W)
+    {
+        serieVw->at(0)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, dCurrentOutputW);
+    }
 }
 
 void systemidentification::on_startButton_clicked()
 {
+    outCurrentOutput = X;
     if(ui->signalPRBS->isChecked())
     {
         prbsGen->setAmplitude(ui->amplitudeBox->value());
@@ -864,13 +877,62 @@ void systemidentification::on_startButton_clicked()
 
 void systemidentification::vGetPRBSValue()
 {
-    dCurrentOutputX = prbsGen->dGetValue();
-
-    if(dCurrentOutputX < 0)
+    switch (outCurrentOutput)
     {
-        serieVx->at(0)->clear();
-        prbsGen->startPRBS();
+    case X:
+    {
+        dCurrentOutputX = prbsGen->dGetValue();
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputX < 0)
+        {
+            outCurrentOutput = Y;
+            serieVx->at(0)->clear();
+            serieVx->at(1)->clear();
+            prbsGen->startPRBS();
+        }
+    }break;
+
+    case Y:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = prbsGen->dGetValue();
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputY < 0)
+        {
+            outCurrentOutput = W;
+            serieVy->at(0)->clear();
+            serieVy->at(1)->clear();
+            prbsGen->startPRBS();
+        }
+    }break;
+
+    case W:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = prbsGen->dGetValue();
+
+        if(dCurrentOutputW < 0)
+        {
+            outCurrentOutput = None;
+            serieVw->at(0)->clear();
+            serieVw->at(1)->clear();
+            tmrTimerPRBS->stop();
+        }
+    }break;
+
+    default://None
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
     }
+        break;
+    }
+
 }
 
 void systemidentification::on_antialiasingCheck_toggled(bool checked)
