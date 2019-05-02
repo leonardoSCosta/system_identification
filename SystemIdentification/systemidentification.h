@@ -101,7 +101,7 @@ private slots:
     void vConectarRadio();
     void vDesconectarRadio();
     void vRecebeDadosSerialPort();
-//=============================================================== Signal generation =================================
+//=============================================================== System identification =============================
 
     void on_startButton_clicked();
 
@@ -115,6 +115,8 @@ public:
 private:
     PRBSGenerator *prbsGen;
     QTimer *tmrTimerPRBS;
+    void vAtualizaRobo();
+
 
 public slots:
     void vGetPRBSValue();

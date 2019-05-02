@@ -88,6 +88,14 @@ Atributos Robo::atbRetornaRobo() const
     return tempAtb;
 }
 
+void Robo::vSetaVelocidade(float Vx, float Vy, float Vw, int vMax)
+{
+    atributos.cmd_vx = Vx;
+    atributos.cmd_vy = Vy;
+    atributos.cmd_w  = Vw;
+    atributos.cmd_avgspd = vMax;
+}
+
 void Robo::vSetaJogada(ID_Jogadas _IDProcesso)
 {
     if(atributos.bEmCampo == true)
@@ -238,6 +246,12 @@ QVector2D Robo::vt2dPontoAnguloDestino()
 QVector3D Robo::vt3dPegaVelocidadesRobo()
 {
     return {atributos.cmd_vx, atributos.cmd_vy, atributos.cmd_w};
+}
+
+QVector3D Robo::vt3dPegaVelocidadeCampo()
+{
+    //Trocar cmd_w para a velocidade de rotação do robo
+    return QVector3D(atributos.vt2dVelocidade, atributos.cmd_w);
 }
 
 ID_Jogadas Robo::jJogadaAtual()

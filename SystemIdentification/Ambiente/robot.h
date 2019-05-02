@@ -26,6 +26,8 @@ public:
 
     Atributos atbRetornaRobo() const;
 
+    void vSetaVelocidade(float Vx, float Vy, float Vw, int vMax);
+
     void vSetaRole(quint8 _role);
 
     void vSetaJogada(ID_Jogadas _IDProcesso);
@@ -62,7 +64,9 @@ public:
 
     QVector2D vt2dPontoAnguloDestino();
 
-    QVector3D vt3dPegaVelocidadesRobo(); ///< : Retorna a velocidade Vx, Vy e W do robo
+    QVector3D vt3dPegaVelocidadesRobo(); ///< : Retorna a velocidade Vx, Vy e W sendo enviada para o robo
+
+    QVector3D vt3dPegaVelocidadeCampo(); //Velocidade do robo no campo
 
     ID_Jogadas jJogadaAtual();
 

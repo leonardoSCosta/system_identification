@@ -839,17 +839,24 @@ QChart *systemidentification::chartConfiguraGrafico(QString _velocidade, QString
 
 void systemidentification::vAtualizaGraficos()
 {
+    //Esta velocidade devera ser convertida para a referencia do robo antes de ser utilizada
+    QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeCampo();
+    //***fazer a convesao
+
     if(outCurrentOutput == X)
     {
         serieVx->at(0)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, dCurrentOutputX);
+        serieVx->at(1)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, velRobo.x());
     }
     else if(outCurrentOutput == Y)
     {
         serieVy->at(0)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, dCurrentOutputY);
+        serieVy->at(1)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, velRobo.y());
     }
     else if(outCurrentOutput == W)
     {
         serieVw->at(0)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, dCurrentOutputW);
+        serieVw->at(1)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, velRobo.z());
     }
 }
 
@@ -948,4 +955,14 @@ void systemidentification::on_switchingTimeBox_valueChanged(int arg1)
     chartViewVy->chart()->axes(Qt::Horizontal).first()->setRange(0, 255*arg1/1e3);
     chartViewVw->chart()->axes(Qt::Horizontal).first()->setRange(0, 255*arg1/1e3);
 
+}
+
+void systemidentification::vAtualizaRobo()
+{
+    int robo = ui->robotID->value();
+    futbolEnvironment->rbtRoboAliado[robo]->vSetaVelocidade(dCurrentOutputX, dCurrentOutputY,
+                                                            dCurrentOutputW, 100);
+    Atributos atbRobo = futbolEnvironment->rbtRoboAliado[robo]->atbRetornaRobo();
+    if(!rdRadio->sendData(atbRobo) )
+        ui->statusBar->showMessage("Serial Port disconnected", 500);
 }
