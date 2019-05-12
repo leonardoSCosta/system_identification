@@ -126,17 +126,27 @@ private slots:
 
     void on_signalStep_clicked(bool checked);
 
+    void on_STEPlinearAmplitudeBox_valueChanged(double arg1);
+
+    void on_STEPangularAmplitudeBox_valueChanged(double arg1);
+
+    void on_STEPmaximumTimeBox_valueChanged(int arg1);
+
 public:
     double dCurrentOutputX, dCurrentOutputY, dCurrentOutputW;//Stores the current output signal
     Output outCurrentOutput; //Stores the current output being excited
 private:
     PRBSGenerator *prbsGen;
-    QTimer *tmrTimerPRBS, *tmrAtualizaRobo;
+    QTimer *tmrTimerPRBS, *tmrTimerStep,*tmrAtualizaRobo;
+
+    float fTStep;
 
     QVector2D decompoeVelocidadeRobo(QVector2D &tempVel, Atributos &_robot);
     int iCalculaQuadrante(double _angulo);
+    double dGetStepValue(double amplitude);
 public slots:
     void vGetPRBSValue();
+    void vGetStepValue();
     void vAtualizaRobo();
 };
 

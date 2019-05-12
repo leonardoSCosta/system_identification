@@ -26,6 +26,9 @@ systemidentification::systemidentification(QWidget *parent) :
     tmrTimerPRBS = new QTimer(this);
     connect(tmrTimerPRBS, &QTimer::timeout, this, &systemidentification::vGetPRBSValue);
 
+    tmrTimerStep = new QTimer(this);
+    connect(tmrTimerStep, &QTimer::timeout, this, &systemidentification::vGetStepValue);
+
     tmrAtualizaRobo = new QTimer(this);
     connect(tmrAtualizaRobo, &QTimer::timeout, this, &systemidentification::vAtualizaRobo);
 
@@ -882,20 +885,56 @@ void systemidentification::vAtualizaGraficos()
     QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeCampo();
     //***fazer a convesao
 
-    if(outCurrentOutput == X)
+    if(ui->signalPRBS->isChecked())
     {
-        serieVx->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputX);
-        serieVx->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.x());
+        if(outCurrentOutput == X)
+        {
+            serieVx->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputX);
+            serieVx->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.x());
+        }
+        else if(outCurrentOutput == Y)
+        {
+            serieVy->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputY);
+            serieVy->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.y());
+        }
+        else if(outCurrentOutput == W)
+        {
+            serieVw->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputW);
+            serieVw->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.z());
+        }
     }
-    else if(outCurrentOutput == Y)
+    else if(ui->signalStep->isChecked())
     {
-        serieVy->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputY);
-        serieVy->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.y());
-    }
-    else if(outCurrentOutput == W)
-    {
-        serieVw->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputW);
-        serieVw->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.z());
+        if(outCurrentOutput == X)
+        {
+            serieVx->at(0)->append(fTStep, dCurrentOutputX);
+            serieVx->at(1)->append(fTStep, velRobo.x());
+
+            if(velRobo.x()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminXValue->text() == "0 ms")
+            {
+                ui->labelTminXValue->setText( QString::number(fTStep*1e3-ui->STEPriseInstantBox->value()) + " ms");
+            }
+        }
+        else if(outCurrentOutput == Y)
+        {
+            serieVy->at(0)->append(fTStep, dCurrentOutputY);
+            serieVy->at(1)->append(fTStep, velRobo.y());
+
+            if(velRobo.y()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminYValue->text() == "0 ms")
+            {
+                ui->labelTminYValue->setText( QString::number(fTStep*1e3-ui->STEPriseInstantBox->value()) + " ms");
+            }
+        }
+        else if(outCurrentOutput == W)
+        {
+            serieVw->at(0)->append(fTStep, dCurrentOutputW);
+            serieVw->at(1)->append(fTStep, velRobo.z());
+
+            if(velRobo.z()/(0.632*ui->STEPangularAmplitudeBox->value()) >= 1 && ui->labelTminWValue->text() == "0 ms")
+            {
+                ui->labelTminWValue->setText( QString::number(fTStep*1e3-ui->STEPriseInstantBox->value()) + " ms");
+            }
+        }
     }
 }
 
@@ -926,6 +965,29 @@ void systemidentification::on_startButton_clicked()
         else
             ui->statusBar->showMessage("You must use a switching time greater than 0", 2000);
     }
+    else if(ui->signalStep->isChecked())
+    {
+        ui->pageStepParameter->setEnabled(false);
+
+        outCurrentOutput = X;
+        contadorLedInterface = 0;
+
+        serieVw->at(0)->clear();
+        serieVw->at(1)->clear();
+        serieVx->at(0)->clear();
+        serieVx->at(1)->clear();
+        serieVy->at(0)->clear();
+        serieVy->at(1)->clear();
+
+        ui->labelTminXValue->setText("0 ms");
+        ui->labelTminYValue->setText("0 ms");
+        ui->labelTminWValue->setText("0 ms");
+
+        fTStep = 0;
+        tmrTimerStep->start(tempoAtualizacaoStep);
+        tmrAtualizaRobo->start(15);
+        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Running");
+    }
 }
 
 void systemidentification::vGetPRBSValue()
@@ -943,8 +1005,6 @@ void systemidentification::vGetPRBSValue()
         if(dCurrentOutputX < -100)
         {
             outCurrentOutput = Y;
-            serieVx->at(0)->clear();
-            serieVx->at(1)->clear();
             prbsGen->startPRBS();
         }
     }break;
@@ -958,8 +1018,6 @@ void systemidentification::vGetPRBSValue()
         if(dCurrentOutputY < -100)
         {
             outCurrentOutput = W;
-            serieVy->at(0)->clear();
-            serieVy->at(1)->clear();
             prbsGen->startPRBS();
         }
     }break;
@@ -973,8 +1031,6 @@ void systemidentification::vGetPRBSValue()
         if(dCurrentOutputW < -100)
         {
             outCurrentOutput = None;
-            serieVw->at(0)->clear();
-            serieVw->at(1)->clear();
             tmrTimerPRBS->stop();
             tmrAtualizaRobo->stop();
             dCurrentOutputX = 0;
@@ -991,6 +1047,68 @@ void systemidentification::vGetPRBSValue()
         break;
     }
 
+}
+
+void systemidentification::vGetStepValue()
+{
+    double linearAmp = ui->STEPlinearAmplitudeBox->value();
+    double angularAmp = ui->STEPangularAmplitudeBox->value();
+
+    fTStep += tempoAtualizacaoStep/1e3;
+
+    switch (outCurrentOutput)
+    {
+    case X:
+    {
+        dCurrentOutputX = dGetStepValue(linearAmp);
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputX < -100)
+        {
+            outCurrentOutput = Y;
+            fTStep = 0;
+        }
+    }break;
+
+    case Y:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = dGetStepValue(linearAmp);
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputY < -100)
+        {
+            outCurrentOutput = W;
+            fTStep = 0;
+        }
+    }break;
+
+    case W:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = dGetStepValue(angularAmp);
+
+        if(dCurrentOutputW < -100)
+        {
+            outCurrentOutput = None;
+            tmrAtualizaRobo->stop();
+            tmrTimerStep->stop();
+            dCurrentOutputX = 0;
+            dCurrentOutputY = 0;
+            dCurrentOutputW = 0;
+            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
+            ui->pageStepParameter->setEnabled(true);
+            fTStep = 0;
+        }
+    }break;
+
+    default://None
+    {
+    }
+        break;
+    }
 }
 
 void systemidentification::on_antialiasingCheck_toggled(bool checked)
@@ -1038,11 +1156,16 @@ void systemidentification::on_stopButton_clicked()
     dCurrentOutputW = 0;
     ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Interrupted");
     tmrTimerPRBS->stop();
+    tmrTimerStep->stop();
     tmrAtualizaRobo->stop();
 
     if(ui->signalPRBS->isChecked())
     {
         ui->pagePRBSParameters->setEnabled(true);
+    }
+    else if(ui->signalStep->isChecked())
+    {
+        ui->pageStepParameter->setEnabled(true);
     }
 }
 
@@ -1079,6 +1202,44 @@ void systemidentification::on_PRBSangularAmplitudeBox_valueChanged(double arg1)
         chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(arg1, 0);
     }
 }
+
+void systemidentification::on_STEPlinearAmplitudeBox_valueChanged(double arg1)
+{
+    if(arg1 > 0)
+    {
+
+        chartViewVx->chart()->axes(Qt::Vertical).first()->setRange(0, arg1);
+        chartViewVy->chart()->axes(Qt::Vertical).first()->setRange(0, arg1);
+    }
+
+    if(arg1 < 0)
+    {
+
+        chartViewVx->chart()->axes(Qt::Vertical).first()->setRange(arg1, 0);
+        chartViewVy->chart()->axes(Qt::Vertical).first()->setRange(arg1, 0);
+    }
+}
+
+void systemidentification::on_STEPangularAmplitudeBox_valueChanged(double arg1)
+{
+    if(arg1 > 0)
+    {
+        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(0, arg1);
+    }
+
+    if(arg1 < 0)
+    {
+        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(arg1, 0);
+    }
+}
+
+void systemidentification::on_STEPmaximumTimeBox_valueChanged(int arg1)
+{
+    chartViewVx->chart()->axes(Qt::Horizontal).first()->setRange(0, arg1);
+    chartViewVy->chart()->axes(Qt::Horizontal).first()->setRange(0, arg1);
+    chartViewVw->chart()->axes(Qt::Horizontal).first()->setRange(0, arg1);
+}
+
 
 QVector2D systemidentification::decompoeVelocidadeRobo(QVector2D &tempVel, Atributos &_robot)
 {
@@ -1230,6 +1391,20 @@ int systemidentification::iCalculaQuadrante(double _angulo)
     return 0;
 }
 
+double systemidentification::dGetStepValue(double amplitude)
+{
+    double out = 0;
+    if(fTStep > ui->STEPriseInstantBox->value()/1e3)//ms
+    {
+       out = amplitude;
+    }
+    if(fTStep > ui->STEPmaximumTimeBox->value())
+    {
+        out = -150;
+    }
+    return out;
+}
+
 
 void systemidentification::on_signalPRBS_clicked(bool checked)
 {
@@ -1248,3 +1423,4 @@ void systemidentification::on_signalStep_clicked(bool checked)
         ui->toolSignals->setItemEnabled(2, true);
     }
 }
+

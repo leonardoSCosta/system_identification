@@ -6,6 +6,8 @@
 
 #define tempoAtualizacaoInterface  20 //ms
 
+#define tempoAtualizacaoStep 2
+
 //****************************************** Movimentacao ************************
 extern double dTempoAceleracaoPadrao; // 0.4s em aprox 400mm, definido empiricamente no lab 08/03/2018 - Leonardo Costa e Carlos Cadamuro
 extern double dTempoDesaceleracaoPadrao;   // 0.6s em aprox 600mm, definido empiricamente no lab 08/03/2018 - Leonardo Costa e Carlos Cadamuro
