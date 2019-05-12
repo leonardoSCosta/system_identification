@@ -25,6 +25,7 @@
 #include "Radio/radiobase.h"
 #include "Ambiente/futbolenvironment.h"
 #include "Map/drawmap.h"
+#include "Simulador/simulator.h"
 
 #include "PRBSGenerator/prbsgenerator.h"
 
@@ -53,6 +54,8 @@ private:
     Ui::systemidentification *ui;
     AmbienteCampo *futbolEnvironment;
     QTimer *tmrUpdateInterface;
+    int contadorLedInterface, indiceLed;
+    QList<QString> strImagens;
 
     QElapsedTimer etmFPS;
     QVector<int> iFPSCounter;
@@ -61,6 +64,8 @@ private:
 
     QChartView *chartViewVx, *chartViewVy, *chartViewVw;
     QVector<QLineSeries *> *serieVx, *serieVy, *serieVw;
+
+    RoboFei_Simulator *grsimSimulador;
 
     void vConfiguraInterface();
     QChart *chartConfiguraGrafico(QString _velocidade, QString _unidade, QVector<QLineSeries*> *serie);
@@ -74,6 +79,8 @@ private slots:
 private:
     QUdpSocket *udpSSLVision; //Communication socket with ssl vision
     RoboFeiController RoboController;
+
+    QUdpSocket *udpGrsim;
 
     void vAtualizaCampo();
     void vDetectaRobo(SSL_DetectionFrame frameDeteccao);
@@ -107,19 +114,30 @@ private slots:
 
     void on_antialiasingCheck_toggled(bool checked);
 
-    void on_switchingTimeBox_valueChanged(int arg1);
+    void on_PRBSswitchingTimeBox_valueChanged(int arg1);
+
+    void on_stopButton_clicked();
+
+    void on_PRBSlinearAmplitudeBox_valueChanged(double arg1);
+
+    void on_PRBSangularAmplitudeBox_valueChanged(double arg1);
+
+    void on_signalPRBS_clicked(bool checked);
+
+    void on_signalStep_clicked(bool checked);
 
 public:
     double dCurrentOutputX, dCurrentOutputY, dCurrentOutputW;//Stores the current output signal
     Output outCurrentOutput; //Stores the current output being excited
 private:
     PRBSGenerator *prbsGen;
-    QTimer *tmrTimerPRBS;
-    void vAtualizaRobo();
+    QTimer *tmrTimerPRBS, *tmrAtualizaRobo;
 
-
+    QVector2D decompoeVelocidadeRobo(QVector2D &tempVel, Atributos &_robot);
+    int iCalculaQuadrante(double _angulo);
 public slots:
     void vGetPRBSValue();
+    void vAtualizaRobo();
 };
 
 #endif // SYSTEMIDENTIFICATION_H

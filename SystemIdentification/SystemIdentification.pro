@@ -46,6 +46,7 @@ SOURCES += \
         Network/robofeinetwork.cpp \
         PRBSGenerator/prbsgenerator.cpp \
         Radio/radiobase.cpp \
+        Simulador/simulator.cpp \
         main.cpp \
         systemidentification.cpp
 
@@ -60,6 +61,7 @@ HEADERS += \
         Network/robofeinetwork.h \
         PRBSGenerator/prbsgenerator.h \
         Radio/radiobase.h \
+        Simulador/simulator.h \
         systemidentification.h
 
 FORMS += \

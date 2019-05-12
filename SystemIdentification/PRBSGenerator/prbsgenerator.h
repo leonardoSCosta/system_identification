@@ -5,18 +5,14 @@
 #include <QDebug>
 class PRBSGenerator
 {
-    double amplitude;
     quint8 buffer;
     quint8 initialValue;
     int count;
 public:
     PRBSGenerator();
 
-    double getAmplitude() const;
-    void setAmplitude(double value);
-
     void startPRBS();
-    double dGetValue();
+    double dGetValue(double Amplitude);
     int getCount() const;
 };
 

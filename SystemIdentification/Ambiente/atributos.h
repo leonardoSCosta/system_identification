@@ -125,6 +125,7 @@ typedef struct
     QVector2D vt2dPontoAnguloDestino;///<Ponto em que o robo deve estar olhando ao chegar no destino
     float fAnguloDestino; ///< :Angulo em que o robo deve estar olhando ao chegar no destino
     float rotation; ///< :Angulo do robo em radianos
+    float dVelocidadeAngular;
 
     QVector2D vt2dVelocidade;
     double dVelocidade;

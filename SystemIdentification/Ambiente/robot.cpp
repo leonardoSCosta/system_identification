@@ -33,6 +33,10 @@ Robo::Robo(int _robotID )
     atributos.vt2dVelocidadeNaoConvertida = QVector2D(0,0);
     atributos.fAnguloDestino = 0;
     atributos.vt2dVelocidade = QVector2D(0,0);
+    atributos.rotation = 0;
+    atributos.dVelocidadeAngular = 0;
+
+    atributos.iCameraRobo = 0;
 
     for(unsigned int & i : atributos.iCameraFrame)
         i = 0;
@@ -54,6 +58,7 @@ void Robo::vAtualizaRobo(Atributos &_atributos)
     this->atributos.vt2dPosicaoAtual    = _atributos.vt2dPosicaoAtual;
     this->atributos.vt2dPosicaoAnterior = _atributos.vt2dPosicaoAnterior;
     this->atributos.rotation            = _atributos.rotation;
+    this->atributos.dVelocidadeAngular  = _atributos.dVelocidadeAngular;
     this->atributos.bEmCampo            = _atributos.bEmCampo;
     this->atributos.battery             = _atributos.battery;
     this->atributos.kickSensor          = _atributos.kickSensor;
@@ -251,7 +256,7 @@ QVector3D Robo::vt3dPegaVelocidadesRobo()
 QVector3D Robo::vt3dPegaVelocidadeCampo()
 {
     //Trocar cmd_w para a velocidade de rotação do robo
-    return QVector3D(atributos.vt2dVelocidade, atributos.cmd_w);
+    return QVector3D(atributos.vt2dVelocidade, atributos.dVelocidadeAngular);
 }
 
 ID_Jogadas Robo::jJogadaAtual()

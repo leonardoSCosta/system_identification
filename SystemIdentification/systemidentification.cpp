@@ -14,13 +14,23 @@ systemidentification::systemidentification(QWidget *parent) :
     etmFPS.start();
     iFPSCounter.clear();
 
+    contadorLedInterface = 0;
+    indiceLed = 0;
+    strImagens.append(":Images/Leds/square_green.svg");
+    strImagens.append(":Images/Leds/square_grey.svg");
+
+    grsimSimulador = nullptr;
+
     prbsGen = new PRBSGenerator();
 
     tmrTimerPRBS = new QTimer(this);
     connect(tmrTimerPRBS, &QTimer::timeout, this, &systemidentification::vGetPRBSValue);
 
+    tmrAtualizaRobo = new QTimer(this);
+    connect(tmrAtualizaRobo, &QTimer::timeout, this, &systemidentification::vAtualizaRobo);
+
     dCurrentOutputX = dCurrentOutputY = dCurrentOutputW = 0;
-    outCurrentOutput = X;
+    outCurrentOutput = None;
 
     serieVx = new QVector<QLineSeries*>;
     serieVy = new QVector<QLineSeries*>;
@@ -44,6 +54,9 @@ void systemidentification::vConfiguraInterface()
     pmLed.load(":Images/Leds/circle_yellow.svg", "svg");
     pmLed = pmLed.scaled(25,25);
     ui->robotColor->addItem(QIcon(pmLed),"Yellow", timeAmarelo);
+    pmLed.load(":Images/Leds/square_red.svg", "svg");
+    pmLed = pmLed.scaled(25,25);
+    ui->labelStatusImage->setPixmap(pmLed);
 
     ui->startButton->setEnabled(false);
     ui->stopButton->setEnabled(false);
@@ -94,21 +107,21 @@ void systemidentification::vConfiguraInterface()
     chartViewVx->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     chartViewVx->setMaximumSize(550,300);
     chartViewVx->setMinimumSize(100,100);
-    chartViewVx->chart()->setMargins(QMargins(10,10,10,10));
+    chartViewVx->chart()->setMargins(QMargins(5,5,5,5));
     chartViewVx->chart()->setTheme(tema);
 
     chartViewVy = new QChartView(chartConfiguraGrafico("Vy", "(m/s)", serieVy));
     chartViewVy->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     chartViewVy->setMaximumSize(550,300);
     chartViewVy->setMinimumSize(100,100);
-    chartViewVy->chart()->setMargins(QMargins(10,10,10,10));
+    chartViewVy->chart()->setMargins(QMargins(5,5,5,5));
     chartViewVy->chart()->setTheme(tema);
 
     chartViewVw = new QChartView(chartConfiguraGrafico("Vw", "(rad/s)", serieVw));
     chartViewVw->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     chartViewVw->setMaximumSize(550,300);
     chartViewVw->setMinimumSize(100,100);
-    chartViewVw->chart()->setMargins(QMargins(10,10,10,10));
+    chartViewVw->chart()->setMargins(QMargins(5,5,5,5));
     chartViewVw->chart()->setTheme(tema);
 
     ui->layoutGraphs->addWidget(chartViewVx);
@@ -195,6 +208,20 @@ void systemidentification::vAtualizaInterface()
 
     dmCampo->vMostrarFPS(FPS, *pmImagemCampo);
     ui->fieldImage->setPixmap(*pmImagemCampo);
+
+    contadorLedInterface++;
+
+    if(contadorLedInterface == 15 && outCurrentOutput != None)
+    {
+        contadorLedInterface = 0;
+        QPixmap pmLed;
+        pmLed.load(strImagens.at(indiceLed), "svg");
+        pmLed = pmLed.scaled(25,25);
+        ui->labelStatusImage->setPixmap(pmLed);
+        indiceLed++;
+        if(indiceLed > 1)
+            indiceLed = 0;
+    }
 
     vAtualizaGraficos();
 }
@@ -333,24 +360,27 @@ void systemidentification::vAtualizaCampo()
         {
 
             atbRoboAliado = futbolEnvironment->rbtRoboAliado[i]->atbRetornaRobo();
-
-            if(futbolEnvironment->vtBufferPosRobosAliadosVisao[i].size() > iTamanhoBufferRobo-1 && atbRoboAliado.bEmCampo)
+            if(futbolEnvironment->vtBufferPosRobosAliadosVisao[i].size() >= iTamanhoBufferRobo && atbRoboAliado.bEmCampo)
             {
                 vt2dKalmanRobos = futbolEnvironment->vtBufferPosRobosAliadosVisao[i].constFirst();//vt2dKALMANRobo(futbolEnvironment->vtBufferPosRobosAliadosVisao[i]);
 
-                futbolEnvironment->rbtRoboAliado[i]->vSetaPosicao(vt2dKalmanRobos);
-                atbRoboAliado = futbolEnvironment->rbtRoboAliado[i]->atbRetornaRobo();
-
-                if((atbRoboAliado.vt2dPosicaoAtual.distanceToPoint(atbRoboAliado.vt2dPosicaoAnterior)/1e6) > 8e-3)
+                if(vt2dKalmanRobos.distanceToPoint(atbRoboAliado.vt2dPosicaoAtual) > 1)
                 {
-                    atbRoboAliado.dVelocidade = (atbRoboAliado.vt2dPosicaoAtual.distanceToPoint(atbRoboAliado.vt2dPosicaoAnterior)/1e6) * dFPS;
+                    futbolEnvironment->rbtRoboAliado[i]->vSetaPosicao(vt2dKalmanRobos);
+                    atbRoboAliado = futbolEnvironment->rbtRoboAliado[i]->atbRetornaRobo();
+                }
+
+
+//                if((atbRoboAliado.vt2dPosicaoAtual.distanceToPoint(atbRoboAliado.vt2dPosicaoAnterior)) > 1)
+//                {
+                    atbRoboAliado.dVelocidade = (atbRoboAliado.vt2dPosicaoAtual.distanceToPoint(atbRoboAliado.vt2dPosicaoAnterior)*1e-3) * dFPS;
                     atbRoboAliado.vt2dVelocidade = (atbRoboAliado.vt2dPosicaoAtual - atbRoboAliado.vt2dPosicaoAnterior)*1e-3f*dFPS;
-                }
-                else
-                {
-                    atbRoboAliado.vt2dVelocidade = QVector2D(0,0);
-                }
-
+                    atbRoboAliado.vt2dVelocidade = decompoeVelocidadeRobo(atbRoboAliado.vt2dVelocidade, atbRoboAliado);
+//                }
+//                else
+//                {
+//                    atbRoboAliado.vt2dVelocidade = QVector2D(0,0);
+//                }
                 futbolEnvironment->rbtRoboAliado[i]->vSetaRobo(atbRoboAliado);
             }
 
@@ -365,17 +395,18 @@ void systemidentification::vAtualizaCampo()
 
             atbRoboAliado = futbolEnvironment->rbtRoboAdversario[i]->atbRetornaRobo();
 
-            if(futbolEnvironment->vtBufferPosRobosAdversariosVisao[i].size() > iTamanhoBufferRobo-1 && atbRoboAliado.bEmCampo)
+            if(futbolEnvironment->vtBufferPosRobosAdversariosVisao[i].size() >= iTamanhoBufferRobo && atbRoboAliado.bEmCampo)
             {
                 vt2dKalmanRobos = futbolEnvironment->vtBufferPosRobosAdversariosVisao[i].constFirst();//vt2dKALMANRobo(futbolEnvironment->vtBufferPosRobosAdversariosVisao[i]);
 
                 futbolEnvironment->rbtRoboAdversario[i]->vSetaPosicao(vt2dKalmanRobos);
                 atbRoboAliado = futbolEnvironment->rbtRoboAdversario[i]->atbRetornaRobo();
 
-                if((atbRoboAliado.vt2dPosicaoAtual.distanceToPoint(atbRoboAliado.vt2dPosicaoAnterior)/1e6) > 8e-3)
+                if((atbRoboAliado.vt2dPosicaoAtual.distanceToPoint(atbRoboAliado.vt2dPosicaoAnterior)) > 1)
                 {
-                    atbRoboAliado.dVelocidade = (atbRoboAliado.vt2dPosicaoAtual.distanceToPoint(atbRoboAliado.vt2dPosicaoAnterior)/1e6) * dFPS;
+                    atbRoboAliado.dVelocidade = (atbRoboAliado.vt2dPosicaoAtual.distanceToPoint(atbRoboAliado.vt2dPosicaoAnterior)/1e3) * dFPS;
                     atbRoboAliado.vt2dVelocidade = (atbRoboAliado.vt2dPosicaoAtual - atbRoboAliado.vt2dPosicaoAnterior)*1e-3f*dFPS;
+                    atbRoboAliado.vt2dVelocidade = decompoeVelocidadeRobo(atbRoboAliado.vt2dVelocidade, atbRoboAliado);
                 }
                 else
                 {
@@ -425,8 +456,7 @@ void systemidentification::vDetectaRobo(SSL_DetectionFrame frameDeteccao)
 
     futbolEnvironment->vPegaBola(blBola);
 
-    if(frameDeteccao.camera_id() == blBola.iCameraBola &&
-       frameDeteccao.frame_number() > (blBola.iCameraFrame[blBola.iCameraBola] + iFramesParaSairDaVisao))
+    if(frameDeteccao.frame_number() > (blBola.iCameraFrame[blBola.iCameraBola] + iFramesParaSairDaVisao))
     {
         blBola.bEmCampo = false;
         futbolEnvironment->vSetaBola(&blBola);
@@ -437,8 +467,7 @@ void systemidentification::vDetectaRobo(SSL_DetectionFrame frameDeteccao)
         atbAtributosRobo = futbolEnvironment->rbtRoboAliado[n]->atbRetornaRobo();
 
 
-        if(frameDeteccao.camera_id() == atbAtributosRobo.iCameraRobo &&
-           frameDeteccao.frame_number() > (atbAtributosRobo.iCameraFrame[atbAtributosRobo.iCameraRobo] + iFramesParaSairDaVisao))
+        if(frameDeteccao.frame_number() > (atbAtributosRobo.iCameraFrame[atbAtributosRobo.iCameraRobo] + iFramesParaSairDaVisao))
         {
             atbAtributosRobo.bEmCampo = false;
             atbAtributosRobo.jogadaAtual = Nenhuma;
@@ -448,8 +477,7 @@ void systemidentification::vDetectaRobo(SSL_DetectionFrame frameDeteccao)
 
         atbAtributosRobo = futbolEnvironment->rbtRoboAdversario[n]->atbRetornaRobo();
 
-        if(frameDeteccao.camera_id() == atbAtributosRobo.iCameraRobo &&
-           frameDeteccao.frame_number() > (atbAtributosRobo.iCameraFrame[atbAtributosRobo.iCameraRobo] + iFramesParaSairDaVisao))
+        if(frameDeteccao.frame_number() > (atbAtributosRobo.iCameraFrame[atbAtributosRobo.iCameraRobo] + iFramesParaSairDaVisao))
         {
             atbAtributosRobo.bEmCampo = false;
             futbolEnvironment->rbtRoboAdversario[n]->vSetaRobo(atbAtributosRobo);
@@ -493,6 +521,7 @@ void systemidentification::vAtualizaAliado(SSL_DetectionFrame frameDeteccao, Tim
 
 
         futbolEnvironment->vSetaRobosEmCampo(futbolEnvironment->iPegaRobosEmCampo()+1);
+        atbAtributosRobo.dVelocidadeAngular = (roboAliado.orientation() - atbAtributosRobo.rotation)*dFPS;
         atbAtributosRobo.rotation = roboAliado.orientation();
         atbAtributosRobo.bEmCampo = true;
         atbAtributosRobo.iCameraRobo = frameDeteccao.camera_id();
@@ -527,7 +556,7 @@ void systemidentification::vAtualizaOponente(SSL_DetectionFrame frameDeteccao, T
         atbAtributosRobo.iCameraRobo = frameDeteccao.camera_id();
         atbAtributosRobo.iCameraFrame[atbAtributosRobo.iCameraRobo] = frameDeteccao.frame_number();
 
-        futbolEnvironment->rbtRoboAdversario[atbAtributosRobo.id]->vSetaRobo(atbAtributosRobo);
+        //futbolEnvironment->rbtRoboAdversario[atbAtributosRobo.id]->vSetaRobo(atbAtributosRobo);
 
         //Buffer utilizado no calculo do kalman
         futbolEnvironment->vtBufferPosRobosAdversariosVisao[atbAtributosRobo.id].prepend(QVector2D(qCeil(roboAdversario.x()), qCeil(roboAdversario.y())));
@@ -606,6 +635,14 @@ void systemidentification::vConectarRede()
     ui->connectVision->disconnect(SIGNAL(clicked()));
     connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vDesconectarRede);
 
+    udpGrsim = new QUdpSocket(this);
+    udpGrsim->bind(QHostAddress::AnyIPv4, 20011, QUdpSocket::ShareAddress);
+    udpGrsim->setMulticastInterface(ifInterfaceLocal.at(ui->networkInterfaceBox->currentIndex()));
+    udpGrsim->joinMulticastGroup(QHostAddress("127.0.0.1"));
+
+    if(grsimSimulador == nullptr)
+        grsimSimulador = new RoboFei_Simulator(udpGrsim, QHostAddress("127.0.0.1"), 20011);
+
     ui->startButton->setEnabled(true);
     ui->stopButton->setEnabled(true);
 }
@@ -616,6 +653,8 @@ void systemidentification::vDesconectarRede()
 
     udpSSLVision->disconnect(SIGNAL(readyRead() ) );
     udpSSLVision->close();
+
+    udpGrsim->close();
 
     ui->connectVision->disconnect(SIGNAL(clicked()));
     connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vConectarRede);
@@ -820,9 +859,9 @@ QChart *systemidentification::chartConfiguraGrafico(QString _velocidade, QString
 
     //![3]
     chart->createDefaultAxes();
-    chart->axes(Qt::Horizontal).first()->setRange(0, 10);
+    chart->axes(Qt::Horizontal).first()->setRange(0, 25.5);
     chart->axes(Qt::Horizontal).first()->setTitleText("t (s)");
-    chart->axes(Qt::Vertical).first()->setRange(0, 3);
+    chart->axes(Qt::Vertical).first()->setRange(-3, 3);
     chart->axes(Qt::Vertical).first()->setTitleText("v "+_unidade);
 
     //![3]
@@ -845,27 +884,30 @@ void systemidentification::vAtualizaGraficos()
 
     if(outCurrentOutput == X)
     {
-        serieVx->at(0)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, dCurrentOutputX);
-        serieVx->at(1)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, velRobo.x());
+        serieVx->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputX);
+        serieVx->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.x());
     }
     else if(outCurrentOutput == Y)
     {
-        serieVy->at(0)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, dCurrentOutputY);
-        serieVy->at(1)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, velRobo.y());
+        serieVy->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputY);
+        serieVy->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.y());
     }
     else if(outCurrentOutput == W)
     {
-        serieVw->at(0)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, dCurrentOutputW);
-        serieVw->at(1)->append(prbsGen->getCount()*ui->switchingTimeBox->value()/1e3, velRobo.z());
+        serieVw->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputW);
+        serieVw->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.z());
     }
 }
 
 void systemidentification::on_startButton_clicked()
 {
-    outCurrentOutput = X;
     if(ui->signalPRBS->isChecked())
     {
-        prbsGen->setAmplitude(ui->amplitudeBox->value());
+        ui->pagePRBSParameters->setEnabled(false);
+
+        outCurrentOutput = X;
+        contadorLedInterface = 0;
+
         prbsGen->startPRBS();
 
         serieVw->at(0)->clear();
@@ -875,8 +917,12 @@ void systemidentification::on_startButton_clicked()
         serieVy->at(0)->clear();
         serieVy->at(1)->clear();
 
-        if(ui->switchingTimeBox->value() > 0)
-            tmrTimerPRBS->start(ui->switchingTimeBox->value());
+        if(ui->PRBSswitchingTimeBox->value() > 0)
+        {
+            tmrTimerPRBS->start(ui->PRBSswitchingTimeBox->value());
+            tmrAtualizaRobo->start(15);
+            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Running");
+        }
         else
             ui->statusBar->showMessage("You must use a switching time greater than 0", 2000);
     }
@@ -884,15 +930,17 @@ void systemidentification::on_startButton_clicked()
 
 void systemidentification::vGetPRBSValue()
 {
+    double linearAmp = ui->PRBSlinearAmplitudeBox->value();
+    double angularAmp = ui->PRBSangularAmplitudeBox->value();
     switch (outCurrentOutput)
     {
     case X:
     {
-        dCurrentOutputX = prbsGen->dGetValue();
+        dCurrentOutputX = prbsGen->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
         dCurrentOutputY = 0;
         dCurrentOutputW = 0;
 
-        if(dCurrentOutputX < 0)
+        if(dCurrentOutputX < -100)
         {
             outCurrentOutput = Y;
             serieVx->at(0)->clear();
@@ -904,10 +952,10 @@ void systemidentification::vGetPRBSValue()
     case Y:
     {
         dCurrentOutputX = 0;
-        dCurrentOutputY = prbsGen->dGetValue();
+        dCurrentOutputY = prbsGen->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
         dCurrentOutputW = 0;
 
-        if(dCurrentOutputY < 0)
+        if(dCurrentOutputY < -100)
         {
             outCurrentOutput = W;
             serieVy->at(0)->clear();
@@ -920,22 +968,25 @@ void systemidentification::vGetPRBSValue()
     {
         dCurrentOutputX = 0;
         dCurrentOutputY = 0;
-        dCurrentOutputW = prbsGen->dGetValue();
+        dCurrentOutputW = prbsGen->dGetValue(angularAmp);
 
-        if(dCurrentOutputW < 0)
+        if(dCurrentOutputW < -100)
         {
             outCurrentOutput = None;
             serieVw->at(0)->clear();
             serieVw->at(1)->clear();
             tmrTimerPRBS->stop();
+            tmrAtualizaRobo->stop();
+            dCurrentOutputX = 0;
+            dCurrentOutputY = 0;
+            dCurrentOutputW = 0;
+            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
+            ui->pagePRBSParameters->setEnabled(true);
         }
     }break;
 
     default://None
     {
-        dCurrentOutputX = 0;
-        dCurrentOutputY = 0;
-        dCurrentOutputW = 0;
     }
         break;
     }
@@ -949,7 +1000,7 @@ void systemidentification::on_antialiasingCheck_toggled(bool checked)
     chartViewVw->setRenderHint(QPainter::Antialiasing, checked);
 }
 
-void systemidentification::on_switchingTimeBox_valueChanged(int arg1)
+void systemidentification::on_PRBSswitchingTimeBox_valueChanged(int arg1)
 {
     chartViewVx->chart()->axes(Qt::Horizontal).first()->setRange(0, 255*arg1/1e3);
     chartViewVy->chart()->axes(Qt::Horizontal).first()->setRange(0, 255*arg1/1e3);
@@ -965,4 +1016,235 @@ void systemidentification::vAtualizaRobo()
     Atributos atbRobo = futbolEnvironment->rbtRoboAliado[robo]->atbRetornaRobo();
     if(!rdRadio->sendData(atbRobo) )
         ui->statusBar->showMessage("Serial Port disconnected", 500);
+
+    ROBO_SIM simRobo;
+
+    simRobo.velangular = atbRobo.cmd_w;//ret.z();//Gira
+    simRobo.velnormal  = -atbRobo.cmd_vx;//ret.y();//Anda pra cima (-x)
+    simRobo.veltangent = atbRobo.cmd_vy;//ret.x();//Anda pra frente (y)
+    simRobo.id = robo;
+    simRobo.wheelsspeed = false;
+
+    grsimSimulador->send_packet(grsimSimulador->create_packet(simRobo,futbolEnvironment->CorTime));
+}
+
+void systemidentification::on_stopButton_clicked()
+{
+    outCurrentOutput = None;
+    serieVw->at(0)->clear();
+    serieVw->at(1)->clear();
+    dCurrentOutputX = 0;
+    dCurrentOutputY = 0;
+    dCurrentOutputW = 0;
+    ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Interrupted");
+    tmrTimerPRBS->stop();
+    tmrAtualizaRobo->stop();
+
+    if(ui->signalPRBS->isChecked())
+    {
+        ui->pagePRBSParameters->setEnabled(true);
+    }
+}
+
+void systemidentification::on_PRBSlinearAmplitudeBox_valueChanged(double arg1)
+{
+    int base = ui->PRBSbaseValueBox->value();
+    if(arg1 > 0)
+    {
+
+        chartViewVx->chart()->axes(Qt::Vertical).first()->setRange(base, arg1);
+        chartViewVy->chart()->axes(Qt::Vertical).first()->setRange(base, arg1);
+    }
+
+    if(arg1 < 0)
+    {
+
+        chartViewVx->chart()->axes(Qt::Vertical).first()->setRange(arg1, base);
+        chartViewVy->chart()->axes(Qt::Vertical).first()->setRange(arg1, base);
+    }
+
+
+}
+
+
+void systemidentification::on_PRBSangularAmplitudeBox_valueChanged(double arg1)
+{
+    if(arg1 > 0)
+    {
+        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(0, arg1);
+    }
+
+    if(arg1 < 0)
+    {
+        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(arg1, 0);
+    }
+}
+
+QVector2D systemidentification::decompoeVelocidadeRobo(QVector2D &tempVel, Atributos &_robot)
+{
+    // V-> = r^ * |V|
+
+    float beta, phi = 0.0, rho = 0.0, alfa;
+    float teta =  _robot.rotation;
+    float _vMax = tempVel.length();//sqrt(pow(tempVel.x(),2) + pow(tempVel.y(),2));
+
+    beta = qAtan(qAbs(tempVel.y())/ qAbs(tempVel.x()));
+
+
+
+    if(tempVel.x() > 0 && tempVel.y() > 0);//Primeiro quadrante
+
+    else if(tempVel.x() < 0 && tempVel.y() > 0)//Segundo quadrante
+        beta = M_PI - beta;
+
+    else if(tempVel.x() < 0 && tempVel.y() < 0)//Terceiro quadrante
+        beta = -M_PI + beta ;
+
+    else if(tempVel.x() > 0 && tempVel.y() < 0)//Quarto quadrante
+        beta = -1*beta;
+
+    if(qCeil(beta / M_PI/2.0f) == 1/*qAbs(beta) >= PI/2.0f * 1.1 || qAbs(beta) <= PI/2.0f * 1.1*/)
+    {
+        if(tempVel.y() < 0)beta = -1*beta;
+    }
+
+    else if(beta == 0)
+    {
+        if(tempVel.x() < 0)beta = M_PI;
+    }
+
+    switch (iCalculaQuadrante(teta)) {
+    case 1:
+    {
+        alfa = teta - M_PI/2.0f;
+
+        if(/*phi > 0 && rho*/beta >= 0 /*|| phi < 0 && rho < 0*/)
+        {
+            phi = qMax(teta,beta) - qMin(teta,beta);//angulo da velocidade com o eixo Y do robô
+
+            rho = qAbs(alfa) + qAbs(beta);//qMax(PI/2.0f, phi) - qMin(PI/2.0f, phi);
+            if(rho > M_PI) rho = 2*M_PI - rho;
+        }
+        else if(beta < 0)
+        {
+            phi = qAbs(teta) + qAbs(beta);//angulo da velocidade com o eixo Y do robô
+            if(phi > M_PI) phi = 2*M_PI - phi;
+
+            rho = qMax(beta,alfa) - qMin(beta,alfa);
+
+        }
+    }
+        break;
+
+    case 2:
+    {
+        alfa = teta - M_PI/2.0f;
+
+        if(beta >= 0)
+        {
+            phi = qMax(teta, beta) - qMin(teta, beta);//angulo da velocidade com o eixo Y do robô
+            rho = qMax(alfa, beta) - qMin(alfa, beta);
+        }
+        else if(beta < 0)
+        {
+            phi = qAbs(teta) + qAbs(beta);//angulo da velocidade com o eixo Y do robô
+            if(phi > M_PI) phi = 2*M_PI - phi;
+
+            rho = qAbs(beta) + qAbs(alfa);
+            if(rho > M_PI) rho = 2*M_PI - rho;
+        }
+    }
+        break;
+
+    case 3:
+    {
+        alfa = 2*M_PI - qAbs(teta) - M_PI/2.0f;
+
+        if(beta >= 0)
+        {
+            phi = qAbs(beta) + qAbs(teta);
+            if(phi > M_PI) phi = 2*M_PI - phi;
+
+            rho = qMax(alfa, beta) - qMin(alfa, beta);
+        }
+        else if(beta < 0)
+        {
+            phi = qMax(teta, beta) - qMin(teta, beta);
+            rho = qAbs(alfa) + qAbs(beta);
+            if(rho > M_PI) rho = 2*M_PI - rho;
+        }
+    }
+
+        break;
+
+    case 4:
+    {
+        alfa = M_PI/2.0f + qAbs(teta);
+
+        if(beta >= 0)
+        {
+            phi = qAbs(beta) + qAbs(teta);
+            if(phi > M_PI) phi = 2*M_PI - phi;
+
+            rho = qAbs(beta) + qAbs(alfa);
+            if(rho > M_PI) rho = 2*M_PI - rho;
+        }
+        else if(beta < 0)
+        {
+            phi = qAbs(qMax(beta, teta)) - qAbs(qMin(beta, teta));
+            rho = qAbs(qMax(beta, alfa)) - qAbs(qMin(beta, alfa));
+        }
+    }
+
+        break;
+
+    default:
+        break;
+    }
+
+    tempVel.setX(_vMax * qCos(rho));//Rho é o angulo do vetor velocidade com o eixo X do robô
+    tempVel.setY(_vMax * qCos(phi));//Phi é o angulo do vetor velocidade com o eixo Y do robô
+
+    return tempVel;
+}
+
+int systemidentification::iCalculaQuadrante(double _angulo)
+{
+    if(_angulo >= 0 && _angulo < M_PI/2.0)//Primeiro
+    {
+        return 1;
+    }
+    else if(_angulo > M_PI/2.0 && _angulo < M_PI)//Segundo
+    {
+        return 2;
+    }
+    else if(_angulo < -M_PI/2.0 && _angulo > -M_PI)//Terceiro
+    {
+        return 3;
+    }
+    else if(_angulo < 0 && _angulo > -M_PI/2.0)//Quarto
+    {
+        return 4;
+    }
+
+    return 0;
+}
+
+
+void systemidentification::on_signalPRBS_clicked(bool checked)
+{
+    if(checked == true)
+    {
+        ui->toolSignals->setItemEnabled(2, false);
+        ui->toolSignals->setItemEnabled(1, true);
+    }
+}
+
+void systemidentification::on_signalStep_clicked(bool checked)
+{
+    if(checked == true)
+    {
+        ui->toolSignals->setItemEnabled(1, false);
+        ui->toolSignals->setItemEnabled(2, true);
+    }
 }
