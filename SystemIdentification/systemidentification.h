@@ -70,6 +70,7 @@ private:
     void vConfiguraInterface();
     QChart *chartConfiguraGrafico(QString _velocidade, QString _unidade, QVector<QLineSeries*> *serie);
     void vAtualizaGraficos();
+    void vSalvar();
 
 private slots:
     void vAtualizaInterface();
@@ -132,12 +133,17 @@ private slots:
 
     void on_STEPmaximumTimeBox_valueChanged(int arg1);
 
+    void on_saveButton_clicked();
+
 public:
     double dCurrentOutputX, dCurrentOutputY, dCurrentOutputW;//Stores the current output signal
     Output outCurrentOutput; //Stores the current output being excited
 private:
     PRBSGenerator *prbsGen;
     QTimer *tmrTimerPRBS, *tmrTimerStep,*tmrAtualizaRobo;
+
+    QFile fileVx, fileVy, fileVw;
+    QString dadosVx, dadosVy, dadosVw;
 
     float fTStep;
 

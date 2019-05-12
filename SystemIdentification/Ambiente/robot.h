@@ -66,7 +66,7 @@ public:
 
     QVector3D vt3dPegaVelocidadesRobo(); ///< : Retorna a velocidade Vx, Vy e W sendo enviada para o robo
 
-    QVector3D vt3dPegaVelocidadeCampo(); //Velocidade do robo no campo
+    QVector3D vt3dPegaVelocidadeRobo(); //Velocidade do robo no campo
 
     ID_Jogadas jJogadaAtual();
 

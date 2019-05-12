@@ -253,7 +253,7 @@ QVector3D Robo::vt3dPegaVelocidadesRobo()
     return {atributos.cmd_vx, atributos.cmd_vy, atributos.cmd_w};
 }
 
-QVector3D Robo::vt3dPegaVelocidadeCampo()
+QVector3D Robo::vt3dPegaVelocidadeRobo()
 {
     //Trocar cmd_w para a velocidade de rotação do robo
     return QVector3D(atributos.vt2dVelocidade, atributos.dVelocidadeAngular);

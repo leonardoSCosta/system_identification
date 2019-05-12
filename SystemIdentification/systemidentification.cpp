@@ -39,6 +39,11 @@ systemidentification::systemidentification(QWidget *parent) :
     serieVy = new QVector<QLineSeries*>;
     serieVw = new QVector<QLineSeries*>;
 
+    fileVx.close();
+    fileVy.close();
+    fileVw.close();
+    dadosVw = dadosVy = dadosVx = "";
+
     vConfiguraInterface();
 }
 
@@ -881,26 +886,28 @@ QChart *systemidentification::chartConfiguraGrafico(QString _velocidade, QString
 
 void systemidentification::vAtualizaGraficos()
 {
-    //Esta velocidade devera ser convertida para a referencia do robo antes de ser utilizada
-    QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeCampo();
-    //***fazer a convesao
+    QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
 
     if(ui->signalPRBS->isChecked())
     {
+        float tempo = prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3;
         if(outCurrentOutput == X)
         {
-            serieVx->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputX);
-            serieVx->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.x());
+            serieVx->at(0)->append(tempo, dCurrentOutputX);
+            serieVx->at(1)->append(tempo, velRobo.x());
+            dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
         }
         else if(outCurrentOutput == Y)
         {
-            serieVy->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputY);
-            serieVy->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.y());
+            serieVy->at(0)->append(tempo, dCurrentOutputY);
+            serieVy->at(1)->append(tempo, velRobo.y());
+            dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
         }
         else if(outCurrentOutput == W)
         {
-            serieVw->at(0)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, dCurrentOutputW);
-            serieVw->at(1)->append(prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3, velRobo.z());
+            serieVw->at(0)->append(tempo, dCurrentOutputW);
+            serieVw->at(1)->append(tempo, velRobo.z());
+            dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
         }
     }
     else if(ui->signalStep->isChecked())
@@ -909,6 +916,7 @@ void systemidentification::vAtualizaGraficos()
         {
             serieVx->at(0)->append(fTStep, dCurrentOutputX);
             serieVx->at(1)->append(fTStep, velRobo.x());
+            dadosVx += QString::number(fTStep) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
 
             if(velRobo.x()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminXValue->text() == "0 ms")
             {
@@ -919,6 +927,7 @@ void systemidentification::vAtualizaGraficos()
         {
             serieVy->at(0)->append(fTStep, dCurrentOutputY);
             serieVy->at(1)->append(fTStep, velRobo.y());
+            dadosVy += QString::number(fTStep) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
 
             if(velRobo.y()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminYValue->text() == "0 ms")
             {
@@ -929,6 +938,7 @@ void systemidentification::vAtualizaGraficos()
         {
             serieVw->at(0)->append(fTStep, dCurrentOutputW);
             serieVw->at(1)->append(fTStep, velRobo.z());
+            dadosVw += QString::number(fTStep) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
 
             if(velRobo.z()/(0.632*ui->STEPangularAmplitudeBox->value()) >= 1 && ui->labelTminWValue->text() == "0 ms")
             {
@@ -938,8 +948,33 @@ void systemidentification::vAtualizaGraficos()
     }
 }
 
+void systemidentification::vSalvar()
+{
+    QMessageBox msgBox;
+    msgBox.setText("Finished data acquisition.");
+    msgBox.setInformativeText("Would you like to save?");
+    msgBox.setStandardButtons(QMessageBox::Save | QMessageBox::Cancel);
+    msgBox.setDefaultButton(QMessageBox::Save);
+
+    switch (msgBox.exec())
+    {
+      case QMessageBox::Save:
+          on_saveButton_clicked();
+          break;
+      case QMessageBox::Cancel:
+          break;
+      default:
+          // should never be reached
+          break;
+    }
+}
+
 void systemidentification::on_startButton_clicked()
 {
+    ui->saveButton->setEnabled(false);
+    dadosVx = dadosVy = "Time (s);Vsent (m/s);Vmeasured (m/s)";
+    dadosVw = "Time (s);Vsent (rad/s);Vmeasured (rad/s)";
+
     if(ui->signalPRBS->isChecked())
     {
         ui->pagePRBSParameters->setEnabled(false);
@@ -1038,6 +1073,9 @@ void systemidentification::vGetPRBSValue()
             dCurrentOutputW = 0;
             ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
             ui->pagePRBSParameters->setEnabled(true);
+            ui->saveButton->setEnabled(true);
+
+            vSalvar();
         }
     }break;
 
@@ -1100,7 +1138,10 @@ void systemidentification::vGetStepValue()
             dCurrentOutputW = 0;
             ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
             ui->pageStepParameter->setEnabled(true);
+            ui->saveButton->setEnabled(true);
             fTStep = 0;
+
+            vSalvar();
         }
     }break;
 
@@ -1422,3 +1463,60 @@ void systemidentification::on_signalStep_clicked(bool checked)
     }
 }
 
+
+void systemidentification::on_saveButton_clicked()
+{
+    QString fileName = QFileDialog::getSaveFileName(this, "Save data", "Data_"+QTime::currentTime().toString("hh:mm")+"_", "CSV files (.csv)");
+
+    if(!fileVx.isOpen())
+    {
+        if(fileName != "")
+        {
+            fileVx.setFileName(fileName+"Vx.csv");
+            fileVx.open(QIODevice::ReadOnly | QIODevice::Text | QIODevice::ReadWrite);
+        }
+    }
+    if(!fileVy.isOpen())
+    {
+        if(fileName != "")
+        {
+            fileVy.setFileName(fileName+"Vy.csv");
+            fileVy.open(QIODevice::ReadOnly | QIODevice::Text | QIODevice::ReadWrite);
+        }
+    }
+    if(!fileVw.isOpen())
+    {
+        if(fileName != "")
+        {
+            fileVw.setFileName(fileName+"Vw.csv");
+            fileVw.open(QIODevice::ReadOnly | QIODevice::Text | QIODevice::ReadWrite);
+        }
+    }
+    if(fileVx.isOpen())
+    {
+        fileVx.flush();
+
+        QTextStream stream(&fileVx);
+
+        stream << dadosVx;
+        fileVx.close();
+    }
+    if(fileVy.isOpen())
+    {
+        fileVy.flush();
+
+        QTextStream stream(&fileVy);
+
+        stream << dadosVy;
+        fileVy.close();
+    }
+    if(fileVw.isOpen())
+    {
+        fileVw.flush();
+
+        QTextStream stream(&fileVw);
+
+        stream << dadosVw;
+        fileVw.close();
+    }
+}
