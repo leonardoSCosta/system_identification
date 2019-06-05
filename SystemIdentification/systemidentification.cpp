@@ -32,6 +32,9 @@ systemidentification::systemidentification(QWidget *parent) :
     tmrAtualizaRobo = new QTimer(this);
     connect(tmrAtualizaRobo, &QTimer::timeout, this, &systemidentification::vAtualizaRobo);
 
+    tmrAmostragem = new QTimer(this);
+    connect(tmrAmostragem, &QTimer::timeout, this, &systemidentification::vAmostrar);
+
     dCurrentOutputX = dCurrentOutputY = dCurrentOutputW = 0;
     outCurrentOutput = None;
 
@@ -895,19 +898,16 @@ void systemidentification::vAtualizaGraficos()
         {
             serieVx->at(0)->append(tempo, dCurrentOutputX);
             serieVx->at(1)->append(tempo, velRobo.x());
-            dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
         }
         else if(outCurrentOutput == Y)
         {
             serieVy->at(0)->append(tempo, dCurrentOutputY);
             serieVy->at(1)->append(tempo, velRobo.y());
-            dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
         }
         else if(outCurrentOutput == W)
         {
             serieVw->at(0)->append(tempo, dCurrentOutputW);
             serieVw->at(1)->append(tempo, velRobo.z());
-            dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
         }
     }
     else if(ui->signalStep->isChecked())
@@ -916,7 +916,6 @@ void systemidentification::vAtualizaGraficos()
         {
             serieVx->at(0)->append(fTStep, dCurrentOutputX);
             serieVx->at(1)->append(fTStep, velRobo.x());
-            dadosVx += QString::number(fTStep) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
 
             if(velRobo.x()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminXValue->text() == "0 ms")
             {
@@ -927,7 +926,6 @@ void systemidentification::vAtualizaGraficos()
         {
             serieVy->at(0)->append(fTStep, dCurrentOutputY);
             serieVy->at(1)->append(fTStep, velRobo.y());
-            dadosVy += QString::number(fTStep) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
 
             if(velRobo.y()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminYValue->text() == "0 ms")
             {
@@ -938,7 +936,6 @@ void systemidentification::vAtualizaGraficos()
         {
             serieVw->at(0)->append(fTStep, dCurrentOutputW);
             serieVw->at(1)->append(fTStep, velRobo.z());
-            dadosVw += QString::number(fTStep) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
 
             if(velRobo.z()/(0.632*ui->STEPangularAmplitudeBox->value()) >= 1 && ui->labelTminWValue->text() == "0 ms")
             {
@@ -950,6 +947,7 @@ void systemidentification::vAtualizaGraficos()
 
 void systemidentification::vSalvar()
 {
+    tmrAmostragem->stop();
     QMessageBox msgBox;
     msgBox.setText("Finished data acquisition.");
     msgBox.setInformativeText("Would you like to save?");
@@ -972,8 +970,11 @@ void systemidentification::vSalvar()
 void systemidentification::on_startButton_clicked()
 {
     ui->saveButton->setEnabled(false);
-    dadosVx = dadosVy = "Time (s);Vsent (m/s);Vmeasured (m/s)";
-    dadosVw = "Time (s);Vsent (rad/s);Vmeasured (rad/s)";
+    dadosVx = dadosVy = "Time (s);Vsent (m/s);Vmeasured (m/s)\n";
+    dadosVw = "Time (s);Vsent (rad/s);Vmeasured (rad/s)\n";
+
+    tmrAmostragem->start(tempoAmostragem);
+    tempoReal.restart();
 
     if(ui->signalPRBS->isChecked())
     {
@@ -1106,6 +1107,7 @@ void systemidentification::vGetStepValue()
         {
             outCurrentOutput = Y;
             fTStep = 0;
+            tempoReal.restart();
         }
     }break;
 
@@ -1119,6 +1121,7 @@ void systemidentification::vGetStepValue()
         {
             outCurrentOutput = W;
             fTStep = 0;
+            tempoReal.restart();
         }
     }break;
 
@@ -1187,6 +1190,44 @@ void systemidentification::vAtualizaRobo()
     grsimSimulador->send_packet(grsimSimulador->create_packet(simRobo,futbolEnvironment->CorTime));
 }
 
+void systemidentification::vAmostrar()
+{
+    QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
+    float tempo = tempoReal.nsecsElapsed()/1e9;//count*ui->PRBSswitchingTimeBox->value()/1e3;
+
+    if(ui->signalPRBS->isChecked())
+    {
+
+        if(outCurrentOutput == X)
+        {
+            dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
+        }
+        else if(outCurrentOutput == Y)
+        {
+            dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
+        }
+        else if(outCurrentOutput == W)
+        {
+            dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
+        }
+    }
+    else if(ui->signalStep->isChecked())
+    {
+        if(outCurrentOutput == X)
+        {
+            dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
+        }
+        else if(outCurrentOutput == Y)
+        {
+            dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
+        }
+        else if(outCurrentOutput == W)
+        {
+            dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
+        }
+    }
+}
+
 void systemidentification::on_stopButton_clicked()
 {
     outCurrentOutput = None;
@@ -1197,6 +1238,7 @@ void systemidentification::on_stopButton_clicked()
     tmrTimerPRBS->stop();
     tmrTimerStep->stop();
     tmrAtualizaRobo->stop();
+    tmrAmostragem->stop();
 
     if(ui->signalPRBS->isChecked())
     {

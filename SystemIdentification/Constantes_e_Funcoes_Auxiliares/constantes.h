@@ -5,6 +5,7 @@
 #include <qmath.h>
 
 #define tempoAtualizacaoInterface  20 //ms
+#define tempoAmostragem 5
 
 #define tempoAtualizacaoStep 2
 

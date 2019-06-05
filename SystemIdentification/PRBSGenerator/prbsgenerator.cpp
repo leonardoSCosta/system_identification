@@ -10,6 +10,12 @@ PRBSGenerator::PRBSGenerator()
     buffer = 0;
 }
 
+PRBSGenerator::~PRBSGenerator()
+{
+
+}
+
+
 void PRBSGenerator::startPRBS()
 {
     buffer = 0x01; //Load the buffer with any non-zero value

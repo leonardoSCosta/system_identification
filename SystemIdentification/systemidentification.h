@@ -141,6 +141,8 @@ public:
 private:
     PRBSGenerator *prbsGen;
     QTimer *tmrTimerPRBS, *tmrTimerStep,*tmrAtualizaRobo;
+    QTimer *tmrAmostragem;
+    QElapsedTimer tempoReal;
 
     QFile fileVx, fileVy, fileVw;
     QString dadosVx, dadosVy, dadosVw;
@@ -154,6 +156,7 @@ public slots:
     void vGetPRBSValue();
     void vGetStepValue();
     void vAtualizaRobo();
+    void vAmostrar();
 };
 
 #endif // SYSTEMIDENTIFICATION_H

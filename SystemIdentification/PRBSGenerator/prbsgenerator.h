@@ -3,17 +3,23 @@
 
 #include <qmath.h>
 #include <QDebug>
-class PRBSGenerator
+#include <QObject>
+
+class PRBSGenerator : public QObject
 {
+    Q_OBJECT
+
     quint8 buffer;
     quint8 initialValue;
     int count;
 public:
     PRBSGenerator();
+    ~PRBSGenerator();
 
     void startPRBS();
     double dGetValue(double Amplitude);
     int getCount() const;
 };
+
 
 #endif // PRBSGENERATOR_H
