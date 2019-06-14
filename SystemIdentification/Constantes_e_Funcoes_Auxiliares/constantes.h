@@ -38,7 +38,7 @@ const int iDiametroBola       = 50;  //Diâmetro da bola
 const int iDiametroRobo       = 180; //Diâmetro do robô
 const int PLAYERS_PER_SIDE    = 12;
 const int iEspessuraLinha     = 0;  //Espessura das linhas do campo
-const int iTamanhoBufferRobo  = 100;
+const int iTamanhoBufferRobo  = 10;
 
 enum Time
 {
