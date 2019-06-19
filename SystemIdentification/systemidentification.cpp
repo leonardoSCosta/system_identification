@@ -45,7 +45,7 @@ systemidentification::systemidentification(QWidget *parent) :
     fileVx.close();
     fileVy.close();
     fileVw.close();
-    dadosVw = dadosVy = dadosVx = "";
+    dadosVw = dadosVy = dadosVx = dadosPx = dadosPy = dadosPw = "";
 
     vConfiguraInterface();
 }
@@ -973,11 +973,38 @@ void systemidentification::vSalvar()
     }
 }
 
+void systemidentification::vAbrirArquivos(QString fileName, QFile &file)
+{
+    if(!file.isOpen())
+    {
+        if(fileName != "")
+        {
+            file.setFileName(fileName);
+            file.open(QIODevice::ReadOnly | QIODevice::Text | QIODevice::ReadWrite);
+        }
+    }
+}
+
+void systemidentification::vSalvarDados(QString dados, QFile &file)
+{
+    if(file.isOpen())
+    {
+        file.flush();
+
+        QTextStream stream(&file);
+
+        stream << dados;
+        file.close();
+    }
+}
+
 void systemidentification::on_startButton_clicked()
 {
     ui->saveButton->setEnabled(false);
     dadosVx = dadosVy = "Time (s);Vsent (m/s);Vmeasured (m/s)\n";
     dadosVw = "Time (s);Vsent (rad/s);Vmeasured (rad/s)\n";
+    dadosPx = dadosPy = "Time (s);Pos (m)\n";
+    dadosPw = "Time (s);Theta (rad)\n";
 
     tmrAmostragem->start(tempoAmostragem);
     tempoReal.restart();
@@ -1199,38 +1226,25 @@ void systemidentification::vAtualizaRobo()
 void systemidentification::vAmostrar()
 {
     QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
+    QVector2D posRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dPosicaoAtualRobo();
+    float anguloRobo  = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->atbRetornaRobo().rotation;
     float tempo = tempoReal.nsecsElapsed()/1e9;//count*ui->PRBSswitchingTimeBox->value()/1e3;
 
-    if(ui->signalPRBS->isChecked())
-    {
 
-        if(outCurrentOutput == X)
-        {
-            dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
-        }
-        else if(outCurrentOutput == Y)
-        {
-            dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
-        }
-        else if(outCurrentOutput == W)
-        {
-            dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
-        }
-    }
-    else if(ui->signalStep->isChecked())
+    if(outCurrentOutput == X)
     {
-        if(outCurrentOutput == X)
-        {
-            dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
-        }
-        else if(outCurrentOutput == Y)
-        {
-            dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
-        }
-        else if(outCurrentOutput == W)
-        {
-            dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
-        }
+        dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
+        dadosPx += QString::number(tempo) + ";" + QString::number(posRobo.x()/1e3) + "\n";
+    }
+    else if(outCurrentOutput == Y)
+    {
+        dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
+        dadosPy += QString::number(tempo) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+    }
+    else if(outCurrentOutput == W)
+    {
+        dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
+        dadosPw += QString::number(tempo) + ";" + QString::number(anguloRobo) + "\n";
     }
 }
 
@@ -1516,55 +1530,17 @@ void systemidentification::on_saveButton_clicked()
 {
     QString fileName = QFileDialog::getSaveFileName(this, "Save data", "Data_"+QTime::currentTime().toString("hh:mm")+"_", "CSV files (.csv)");
 
-    if(!fileVx.isOpen())
-    {
-        if(fileName != "")
-        {
-            fileVx.setFileName(fileName+"Vx.csv");
-            fileVx.open(QIODevice::ReadOnly | QIODevice::Text | QIODevice::ReadWrite);
-        }
-    }
-    if(!fileVy.isOpen())
-    {
-        if(fileName != "")
-        {
-            fileVy.setFileName(fileName+"Vy.csv");
-            fileVy.open(QIODevice::ReadOnly | QIODevice::Text | QIODevice::ReadWrite);
-        }
-    }
-    if(!fileVw.isOpen())
-    {
-        if(fileName != "")
-        {
-            fileVw.setFileName(fileName+"Vw.csv");
-            fileVw.open(QIODevice::ReadOnly | QIODevice::Text | QIODevice::ReadWrite);
-        }
-    }
-    if(fileVx.isOpen())
-    {
-        fileVx.flush();
-
-        QTextStream stream(&fileVx);
-
-        stream << dadosVx;
-        fileVx.close();
-    }
-    if(fileVy.isOpen())
-    {
-        fileVy.flush();
-
-        QTextStream stream(&fileVy);
-
-        stream << dadosVy;
-        fileVy.close();
-    }
-    if(fileVw.isOpen())
-    {
-        fileVw.flush();
-
-        QTextStream stream(&fileVw);
-
-        stream << dadosVw;
-        fileVw.close();
-    }
+    vAbrirArquivos(fileName+"Vx.csv", fileVx);
+    vAbrirArquivos(fileName+"Vy.csv", fileVy);
+    vAbrirArquivos(fileName+"Vw.csv", fileVw);
+    vAbrirArquivos(fileName+"Px.csv", filePx);
+    vAbrirArquivos(fileName+"Py.csv", filePy);
+    vAbrirArquivos(fileName+"Pw.csv", filePw);
+    vSalvarDados(dadosVx, fileVx);
+    vSalvarDados(dadosVy, fileVy);
+    vSalvarDados(dadosVw, fileVw);
+    vSalvarDados(dadosPx, filePx);
+    vSalvarDados(dadosPy, filePy);
+    vSalvarDados(dadosPw, filePw);
 }
+

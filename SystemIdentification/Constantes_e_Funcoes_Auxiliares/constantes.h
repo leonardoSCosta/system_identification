@@ -4,8 +4,8 @@
 #include <QMutex>
 #include <qmath.h>
 
-#define tempoAtualizacaoInterface  20 //ms
-#define tempoAmostragem 5
+#define tempoAtualizacaoInterface  30 //ms
+#define tempoAmostragem 10
 
 #define tempoAtualizacaoStep 2
 
@@ -90,8 +90,6 @@ extern QMutex mtInterface_Estrategia;
 extern QMutex mtInterface_Movimentacao;
 extern QMutex mtEstrategia_Movimentacao;
 extern QMutex mtTeste;
-
-
 
 enum ID_Jogadas
 {

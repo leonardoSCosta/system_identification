@@ -71,6 +71,8 @@ private:
     QChart *chartConfiguraGrafico(QString _velocidade, QString _unidade, QVector<QLineSeries*> *serie);
     void vAtualizaGraficos();
     void vSalvar();
+    void vAbrirArquivos(QString fileName, QFile &file);
+    void vSalvarDados(QString dados, QFile &file);
 
 private slots:
     void vAtualizaInterface();
@@ -110,7 +112,7 @@ private slots:
     void vDesconectarRadio();
     void vRecebeDadosSerialPort();
 //=============================================================== System identification =============================
-
+private slots:
     void on_startButton_clicked();
 
     void on_antialiasingCheck_toggled(bool checked);
@@ -138,14 +140,15 @@ private slots:
 public:
     double dCurrentOutputX, dCurrentOutputY, dCurrentOutputW;//Stores the current output signal
     Output outCurrentOutput; //Stores the current output being excited
+
 private:
     PRBSGenerator *prbsGen;
     QTimer *tmrTimerPRBS, *tmrTimerStep,*tmrAtualizaRobo;
     QTimer *tmrAmostragem;
     QElapsedTimer tempoReal;
 
-    QFile fileVx, fileVy, fileVw;
-    QString dadosVx, dadosVy, dadosVw;
+    QFile fileVx, fileVy, fileVw, filePx, filePy, filePw;
+    QString dadosVx, dadosVy, dadosVw, dadosPx, dadosPy, dadosPw;
 
     float fTStep;
 
