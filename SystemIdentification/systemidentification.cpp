@@ -44,13 +44,17 @@ systemidentification::systemidentification(QWidget *parent) :
     serieVy = new QVector<QLineSeries*>;
     serieVw = new QVector<QLineSeries*>;
 
-    fileVx.close();
-    fileVy.close();
-    fileVw.close();
-    filePx.close();
-    filePy.close();
-    filePw.close();
-    dadosVw = dadosVy = dadosVx = dadosPx = dadosPy = dadosPw = "";
+//    fileVx.close();
+//    fileVy.close();
+//    fileVw.close();
+//    filePx.close();
+//    filePy.close();
+//    filePw.close();
+    fileX.close();
+    fileY.close();
+    fileW.close();
+    dadosX = dadosY = dadosW = "";
+//    dadosVw = dadosVy = dadosVx = dadosPx = dadosPy = dadosPw = "";
 
     vConfiguraInterface();
 }
@@ -905,16 +909,21 @@ void systemidentification::vAtualizaGraficos()
     if(ui->signalPRBS->isChecked())
     {
         float tempo = tempoReal.nsecsElapsed()/1e9;
-
-        serieVx->at(0)->append(tempo, dCurrentOutputX);
-        serieVx->at(1)->append(tempo, velRobo.x());
-
-        serieVy->at(0)->append(tempo, dCurrentOutputY);
-        serieVy->at(1)->append(tempo, velRobo.y());
-
-        serieVw->at(0)->append(tempo, dCurrentOutputW);
-        serieVw->at(1)->append(tempo, velRobo.z());
-
+//        if(outCurrentOutput == X)
+//        {
+            serieVx->at(0)->append(tempo, dCurrentOutputX);
+            serieVx->at(1)->append(tempo, velRobo.x());
+//        }
+//        else if(outCurrentOutput == Y)
+//        {
+            serieVy->at(0)->append(tempo, dCurrentOutputY);
+            serieVy->at(1)->append(tempo, velRobo.y());
+//        }
+//        else if(outCurrentOutput == W)
+//        {
+            serieVw->at(0)->append(tempo, dCurrentOutputW);
+            serieVw->at(1)->append(tempo, velRobo.z());
+//        }
     }
     else if(ui->signalStep->isChecked())
     {
@@ -1001,10 +1010,12 @@ void systemidentification::vSalvarDados(QString dados, QFile &file)
 void systemidentification::on_startButton_clicked()
 {
     ui->saveButton->setEnabled(false);
-    dadosVx = dadosVy = "Time (s);Vsent (m/s);Vmeasured (m/s)\n";
-    dadosVw = "Time (s);Vsent (rad/s);Vmeasured (rad/s)\n";
-    dadosPx = dadosPy = "Time (s);Pos (m)\n";
-    dadosPw = "Time (s);Theta (rad)\n";
+//    dadosVx = dadosVy = "Time (s);Vsent (m/s);Vmeasured (m/s)\n";
+//    dadosVw = "Time (s);Vsent (rad/s);Vmeasured (rad/s)\n";
+//    dadosPx = dadosPy = "Time (s);Pos (m)\n";
+//    dadosPw = "Time (s);Theta (rad)\n";
+    dadosX = dadosY = "Time(s);Vsent(m/s);VMeasured(m/s);PosX(m);PosY(m)\n";
+    dadosW = "Time(s);Vsent(rad/s);VMeasured(rad/s);Rotation(rad)\n";
 
     tmrAmostragem->start(tempoAmostragem);
     tempoReal.restart();
@@ -1013,7 +1024,7 @@ void systemidentification::on_startButton_clicked()
     {
         ui->pagePRBSParameters->setEnabled(false);
 
-        //outCurrentOutput = X;
+        outCurrentOutput = X;
         contadorLedInterface = 0;
 
         prbsGenX->startPRBS();
@@ -1065,24 +1076,64 @@ void systemidentification::vGetPRBSValue()
 {
     double linearAmp = ui->PRBSlinearAmplitudeBox->value();
     double angularAmp = ui->PRBSangularAmplitudeBox->value();
+//    switch (outCurrentOutput)
+//    {
+//    case X:
+//    {
+        dCurrentOutputX = prbsGenX->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
+//        dCurrentOutputY = 0;
+//        dCurrentOutputW = 0;
 
-    dCurrentOutputX = prbsGenX->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
-    dCurrentOutputY = prbsGenY->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
-    dCurrentOutputW = prbsGenW->dGetValue(angularAmp);
+//        if(dCurrentOutputX < -100)
+//        {
+//            outCurrentOutput = Y;
+//            prbsGen->startPRBS();
+//            tempoReal.restart();
+//        }
+//    }break;
 
-    if(dCurrentOutputW < -100 && dCurrentOutputX < -100 && dCurrentOutputY < -100)
-    {
-        tmrTimerPRBS->stop();
-        tmrAtualizaRobo->stop();
-        dCurrentOutputX = 0;
-        dCurrentOutputY = 0;
-        dCurrentOutputW = 0;
-        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
-        ui->pagePRBSParameters->setEnabled(true);
-        ui->saveButton->setEnabled(true);
+//    case Y:
+//    {
+//        dCurrentOutputX = 0;
+        dCurrentOutputY = prbsGenY->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
+//        dCurrentOutputW = 0;
 
-        vSalvar();
-    }
+//        if(dCurrentOutputY < -100)
+//        {
+//            outCurrentOutput = W;
+//            prbsGen->startPRBS();
+//            tempoReal.restart();
+//        }
+//    }break;
+
+//    case W:
+//    {
+//        dCurrentOutputX = 0;
+//        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;//prbsGenW->dGetValue(angularAmp);
+
+        if(/*dCurrentOutputW*/prbsGenW->dGetValue(angularAmp) < -100 && dCurrentOutputY < -100 && dCurrentOutputX < -100)
+        {
+            outCurrentOutput = None;
+            tmrTimerPRBS->stop();
+            tmrAtualizaRobo->stop();
+            dCurrentOutputX = 0;
+            dCurrentOutputY = 0;
+            dCurrentOutputW = 0;
+            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
+            ui->pagePRBSParameters->setEnabled(true);
+            ui->saveButton->setEnabled(true);
+
+            vSalvar();
+        }
+//    }break;
+
+//    default://None
+//    {
+//    }
+//        break;
+//    }
+
 }
 
 void systemidentification::vGetStepValue()
@@ -1196,14 +1247,28 @@ void systemidentification::vAmostrar()
         anguloRobo = 2*M_PI + anguloRobo;
     float tempo = tempoReal.nsecsElapsed()/1e9;
 
-    dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
-    dadosPx += QString::number(tempo) + ";" + QString::number(posRobo.x()/1e3) + "\n";
 
-    dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
-    dadosPy += QString::number(tempo) + ";" + QString::number(posRobo.y()/1e3) + "\n";
-
-    dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
-    dadosPw += QString::number(tempo) + ";" + QString::number(anguloRobo) + "\n";
+//    if(outCurrentOutput == X)
+//    {
+//        dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
+//        dadosPx += QString::number(tempo) + ";" + QString::number(posRobo.x()/1e3) + "\n";
+        dadosX  += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + ";" +
+                   QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+//    }
+//    else if(outCurrentOutput == Y)
+//    {
+//        dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
+//        dadosPy += QString::number(tempo) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+        dadosY  += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + ";" +
+                   QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+//    }
+//    else if(outCurrentOutput == W)
+//    {
+//        dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
+//        dadosPw += QString::number(tempo) + ";" + QString::number(anguloRobo) + "\n";
+        dadosW  += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + ";" +
+                   QString::number(anguloRobo) + "\n";
+//    }
 }
 
 void systemidentification::on_stopButton_clicked()
@@ -1488,18 +1553,24 @@ void systemidentification::on_saveButton_clicked()
 {
     QString fileName = QFileDialog::getSaveFileName(this, "Save data", "Data_"+QTime::currentTime().toString("hh:mm")+"_", "CSV files (.csv)");
 
-    vAbrirArquivos(fileName+"Vx.csv", fileVx);
-    vAbrirArquivos(fileName+"Vy.csv", fileVy);
-    vAbrirArquivos(fileName+"Vw.csv", fileVw);
-    vAbrirArquivos(fileName+"Px.csv", filePx);
-    vAbrirArquivos(fileName+"Py.csv", filePy);
-    vAbrirArquivos(fileName+"Pw.csv", filePw);
-    vSalvarDados(dadosVx, fileVx);
-    vSalvarDados(dadosVy, fileVy);
-    vSalvarDados(dadosVw, fileVw);
-    vSalvarDados(dadosPx, filePx);
-    vSalvarDados(dadosPy, filePy);
-    vSalvarDados(dadosPw, filePw);
+//    vAbrirArquivos(fileName+"Vx.csv", fileVx);
+//    vAbrirArquivos(fileName+"Vy.csv", fileVy);
+//    vAbrirArquivos(fileName+"Vw.csv", fileVw);
+//    vAbrirArquivos(fileName+"Px.csv", filePx);
+//    vAbrirArquivos(fileName+"Py.csv", filePy);
+//    vAbrirArquivos(fileName+"Pw.csv", filePw);
+    vAbrirArquivos(fileName+"X.csv", fileX);
+    vAbrirArquivos(fileName+"Y.csv", fileY);
+    vAbrirArquivos(fileName+"W.csv", fileW);
+    vSalvarDados(dadosX, fileX);
+    vSalvarDados(dadosY, fileY);
+    vSalvarDados(dadosW, fileW);
+//    vSalvarDados(dadosVx, fileVx);
+//    vSalvarDados(dadosVy, fileVy);
+//    vSalvarDados(dadosVw, fileVw);
+//    vSalvarDados(dadosPx, filePx);
+//    vSalvarDados(dadosPy, filePy);
+//    vSalvarDados(dadosPw, filePw);
 }
 
 

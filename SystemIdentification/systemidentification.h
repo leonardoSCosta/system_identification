@@ -147,8 +147,8 @@ private:
     QTimer *tmrAmostragem;
     QElapsedTimer tempoReal;
 
-    QFile fileVx, fileVy, fileVw, filePx, filePy, filePw;
-    QString dadosVx, dadosVy, dadosVw, dadosPx, dadosPy, dadosPw;
+    QFile fileX, fileY, fileW;
+    QString dadosX, dadosY, dadosW;
 
     float fTStep;
 
