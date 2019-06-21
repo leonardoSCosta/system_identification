@@ -142,7 +142,7 @@ public:
     Output outCurrentOutput; //Stores the current output being excited
 
 private:
-    PRBSGenerator *prbsGen;
+    PRBSGenerator *prbsGenX, *prbsGenY, *prbsGenW;
     QTimer *tmrTimerPRBS, *tmrTimerStep,*tmrAtualizaRobo;
     QTimer *tmrAmostragem;
     QElapsedTimer tempoReal;

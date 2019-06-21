@@ -4,6 +4,7 @@
 #include <qmath.h>
 #include <QDebug>
 #include <QObject>
+#include <QRandomGenerator>
 
 class PRBSGenerator : public QObject
 {

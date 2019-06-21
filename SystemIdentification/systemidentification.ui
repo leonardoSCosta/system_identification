@@ -1009,7 +1009,7 @@
                <x>0</x>
                <y>0</y>
                <width>194</width>
-               <height>127</height>
+               <height>141</height>
               </rect>
              </property>
              <attribute name="label">
@@ -1214,6 +1214,14 @@ Amplitude</string>
             <widget class="QWidget" name="pageStepParameter">
              <property name="enabled">
               <bool>true</bool>
+             </property>
+             <property name="geometry">
+              <rect>
+               <x>0</x>
+               <y>0</y>
+               <width>174</width>
+               <height>192</height>
+              </rect>
              </property>
              <attribute name="label">
               <string>Step Parameters</string>

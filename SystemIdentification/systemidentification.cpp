@@ -21,7 +21,9 @@ systemidentification::systemidentification(QWidget *parent) :
 
     grsimSimulador = nullptr;
 
-    prbsGen = new PRBSGenerator();
+    prbsGenX = new PRBSGenerator();
+    prbsGenY = new PRBSGenerator();
+    prbsGenW = new PRBSGenerator();
 
     tmrTimerPRBS = new QTimer(this);
     connect(tmrTimerPRBS, &QTimer::timeout, this, &systemidentification::vGetPRBSValue);
@@ -45,6 +47,9 @@ systemidentification::systemidentification(QWidget *parent) :
     fileVx.close();
     fileVy.close();
     fileVw.close();
+    filePx.close();
+    filePy.close();
+    filePw.close();
     dadosVw = dadosVy = dadosVx = dadosPx = dadosPy = dadosPw = "";
 
     vConfiguraInterface();
@@ -899,22 +904,17 @@ void systemidentification::vAtualizaGraficos()
 
     if(ui->signalPRBS->isChecked())
     {
-        float tempo = prbsGen->getCount()*ui->PRBSswitchingTimeBox->value()/1e3;
-        if(outCurrentOutput == X)
-        {
-            serieVx->at(0)->append(tempo, dCurrentOutputX);
-            serieVx->at(1)->append(tempo, velRobo.x());
-        }
-        else if(outCurrentOutput == Y)
-        {
-            serieVy->at(0)->append(tempo, dCurrentOutputY);
-            serieVy->at(1)->append(tempo, velRobo.y());
-        }
-        else if(outCurrentOutput == W)
-        {
-            serieVw->at(0)->append(tempo, dCurrentOutputW);
-            serieVw->at(1)->append(tempo, velRobo.z());
-        }
+        float tempo = tempoReal.nsecsElapsed()/1e9;
+
+        serieVx->at(0)->append(tempo, dCurrentOutputX);
+        serieVx->at(1)->append(tempo, velRobo.x());
+
+        serieVy->at(0)->append(tempo, dCurrentOutputY);
+        serieVy->at(1)->append(tempo, velRobo.y());
+
+        serieVw->at(0)->append(tempo, dCurrentOutputW);
+        serieVw->at(1)->append(tempo, velRobo.z());
+
     }
     else if(ui->signalStep->isChecked())
     {
@@ -1013,10 +1013,12 @@ void systemidentification::on_startButton_clicked()
     {
         ui->pagePRBSParameters->setEnabled(false);
 
-        outCurrentOutput = X;
+        //outCurrentOutput = X;
         contadorLedInterface = 0;
 
-        prbsGen->startPRBS();
+        prbsGenX->startPRBS();
+        prbsGenY->startPRBS();
+        prbsGenW->startPRBS();
 
         serieVw->at(0)->clear();
         serieVw->at(1)->clear();
@@ -1063,62 +1065,24 @@ void systemidentification::vGetPRBSValue()
 {
     double linearAmp = ui->PRBSlinearAmplitudeBox->value();
     double angularAmp = ui->PRBSangularAmplitudeBox->value();
-    switch (outCurrentOutput)
-    {
-    case X:
-    {
-        dCurrentOutputX = prbsGen->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
-        dCurrentOutputY = 0;
-        dCurrentOutputW = 0;
 
-        if(dCurrentOutputX < -100)
-        {
-            outCurrentOutput = Y;
-            prbsGen->startPRBS();
-        }
-    }break;
+    dCurrentOutputX = prbsGenX->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
+    dCurrentOutputY = prbsGenY->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
+    dCurrentOutputW = prbsGenW->dGetValue(angularAmp);
 
-    case Y:
+    if(dCurrentOutputW < -100 && dCurrentOutputX < -100 && dCurrentOutputY < -100)
     {
-        dCurrentOutputX = 0;
-        dCurrentOutputY = prbsGen->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
-        dCurrentOutputW = 0;
-
-        if(dCurrentOutputY < -100)
-        {
-            outCurrentOutput = W;
-            prbsGen->startPRBS();
-        }
-    }break;
-
-    case W:
-    {
+        tmrTimerPRBS->stop();
+        tmrAtualizaRobo->stop();
         dCurrentOutputX = 0;
         dCurrentOutputY = 0;
-        dCurrentOutputW = prbsGen->dGetValue(angularAmp);
+        dCurrentOutputW = 0;
+        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
+        ui->pagePRBSParameters->setEnabled(true);
+        ui->saveButton->setEnabled(true);
 
-        if(dCurrentOutputW < -100)
-        {
-            outCurrentOutput = None;
-            tmrTimerPRBS->stop();
-            tmrAtualizaRobo->stop();
-            dCurrentOutputX = 0;
-            dCurrentOutputY = 0;
-            dCurrentOutputW = 0;
-            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
-            ui->pagePRBSParameters->setEnabled(true);
-            ui->saveButton->setEnabled(true);
-
-            vSalvar();
-        }
-    }break;
-
-    default://None
-    {
+        vSalvar();
     }
-        break;
-    }
-
 }
 
 void systemidentification::vGetStepValue()
@@ -1228,24 +1192,18 @@ void systemidentification::vAmostrar()
     QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
     QVector2D posRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dPosicaoAtualRobo();
     float anguloRobo  = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->atbRetornaRobo().rotation;
-    float tempo = tempoReal.nsecsElapsed()/1e9;//count*ui->PRBSswitchingTimeBox->value()/1e3;
+    if(anguloRobo < 0)
+        anguloRobo = 2*M_PI + anguloRobo;
+    float tempo = tempoReal.nsecsElapsed()/1e9;
 
+    dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
+    dadosPx += QString::number(tempo) + ";" + QString::number(posRobo.x()/1e3) + "\n";
 
-    if(outCurrentOutput == X)
-    {
-        dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
-        dadosPx += QString::number(tempo) + ";" + QString::number(posRobo.x()/1e3) + "\n";
-    }
-    else if(outCurrentOutput == Y)
-    {
-        dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
-        dadosPy += QString::number(tempo) + ";" + QString::number(posRobo.y()/1e3) + "\n";
-    }
-    else if(outCurrentOutput == W)
-    {
-        dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
-        dadosPw += QString::number(tempo) + ";" + QString::number(anguloRobo) + "\n";
-    }
+    dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
+    dadosPy += QString::number(tempo) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+
+    dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
+    dadosPw += QString::number(tempo) + ";" + QString::number(anguloRobo) + "\n";
 }
 
 void systemidentification::on_stopButton_clicked()
@@ -1543,4 +1501,5 @@ void systemidentification::on_saveButton_clicked()
     vSalvarDados(dadosPy, filePy);
     vSalvarDados(dadosPw, filePw);
 }
+
 

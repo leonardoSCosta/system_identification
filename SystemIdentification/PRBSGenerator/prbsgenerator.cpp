@@ -18,7 +18,7 @@ PRBSGenerator::~PRBSGenerator()
 
 void PRBSGenerator::startPRBS()
 {
-    buffer = 0x01; //Load the buffer with any non-zero value
+    buffer = static_cast<quint8>(QRandomGenerator::global()->generate());// 0x01; //Load the buffer with any non-zero value
     count = 0;
     initialValue = buffer;
 }
