@@ -1071,8 +1071,11 @@ Amplitude</string>
                 <property name="decimals">
                  <number>1</number>
                 </property>
+                <property name="minimum">
+                 <double>-100.000000000000000</double>
+                </property>
                 <property name="maximum">
-                 <double>3.000000000000000</double>
+                 <double>100.000000000000000</double>
                 </property>
                 <property name="singleStep">
                  <double>0.100000000000000</double>
@@ -1119,10 +1122,10 @@ Amplitude</string>
                  <number>1</number>
                 </property>
                 <property name="minimum">
-                 <double>-3.000000000000000</double>
+                 <double>-100.000000000000000</double>
                 </property>
                 <property name="maximum">
-                 <double>3.000000000000000</double>
+                 <double>100.000000000000000</double>
                 </property>
                 <property name="singleStep">
                  <double>0.100000000000000</double>
@@ -1198,8 +1201,11 @@ Amplitude</string>
                 <property name="decimals">
                  <number>1</number>
                 </property>
+                <property name="minimum">
+                 <double>-100.000000000000000</double>
+                </property>
                 <property name="maximum">
-                 <double>30.000000000000000</double>
+                 <double>100.000000000000000</double>
                 </property>
                 <property name="singleStep">
                  <double>0.100000000000000</double>
@@ -1253,6 +1259,11 @@ Amplitude</string>
                   <height>40</height>
                  </size>
                 </property>
+                <property name="font">
+                 <font>
+                  <pointsize>11</pointsize>
+                 </font>
+                </property>
                 <property name="text">
                  <string>Linear
 Amplitude</string>
@@ -1273,8 +1284,11 @@ Amplitude</string>
                 <property name="decimals">
                  <number>1</number>
                 </property>
+                <property name="minimum">
+                 <double>-100.000000000000000</double>
+                </property>
                 <property name="maximum">
-                 <double>3.000000000000000</double>
+                 <double>100.000000000000000</double>
                 </property>
                 <property name="singleStep">
                  <double>0.100000000000000</double>
@@ -1288,6 +1302,11 @@ Amplitude</string>
                   <width>100</width>
                   <height>40</height>
                  </size>
+                </property>
+                <property name="font">
+                 <font>
+                  <pointsize>11</pointsize>
+                 </font>
                 </property>
                 <property name="text">
                  <string>Angular
@@ -1309,8 +1328,11 @@ Amplitude</string>
                 <property name="decimals">
                  <number>1</number>
                 </property>
+                <property name="minimum">
+                 <double>-100.000000000000000</double>
+                </property>
                 <property name="maximum">
-                 <double>30.000000000000000</double>
+                 <double>100.000000000000000</double>
                 </property>
                 <property name="singleStep">
                  <double>0.100000000000000</double>
@@ -1324,6 +1346,11 @@ Amplitude</string>
                   <width>100</width>
                   <height>25</height>
                  </size>
+                </property>
+                <property name="font">
+                 <font>
+                  <pointsize>11</pointsize>
+                 </font>
                 </property>
                 <property name="text">
                  <string>Rise instant</string>
@@ -1353,6 +1380,11 @@ Amplitude</string>
                   <width>100</width>
                   <height>40</height>
                  </size>
+                </property>
+                <property name="font">
+                 <font>
+                  <pointsize>11</pointsize>
+                 </font>
                 </property>
                 <property name="text">
                  <string>Maximum
@@ -1387,6 +1419,11 @@ time</string>
                   <height>25</height>
                  </size>
                 </property>
+                <property name="font">
+                 <font>
+                  <pointsize>11</pointsize>
+                 </font>
+                </property>
                 <property name="text">
                  <string>Tmin X =</string>
                 </property>
@@ -1400,6 +1437,11 @@ time</string>
                   <height>25</height>
                  </size>
                 </property>
+                <property name="font">
+                 <font>
+                  <pointsize>11</pointsize>
+                 </font>
+                </property>
                 <property name="text">
                  <string>Tmin Y =</string>
                 </property>
@@ -1412,6 +1454,11 @@ time</string>
                   <width>100</width>
                   <height>25</height>
                  </size>
+                </property>
+                <property name="font">
+                 <font>
+                  <pointsize>11</pointsize>
+                 </font>
                 </property>
                 <property name="text">
                  <string>Tmin W=</string>
@@ -1799,6 +1846,26 @@ time</string>
               <widget class="QCheckBox" name="antialiasingCheck">
                <property name="text">
                 <string>Turn on antialiasing</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="0">
+              <widget class="QRadioButton" name="radCampoReal">
+               <property name="text">
+                <string>Using on Field </string>
+               </property>
+               <property name="checked">
+                <bool>false</bool>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="0">
+              <widget class="QRadioButton" name="radGrSim">
+               <property name="text">
+                <string>Using on grSim</string>
+               </property>
+               <property name="checked">
+                <bool>true</bool>
                </property>
               </widget>
              </item>

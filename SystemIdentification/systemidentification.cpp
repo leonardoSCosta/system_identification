@@ -1076,64 +1076,25 @@ void systemidentification::vGetPRBSValue()
 {
     double linearAmp = ui->PRBSlinearAmplitudeBox->value();
     double angularAmp = ui->PRBSangularAmplitudeBox->value();
-//    switch (outCurrentOutput)
-//    {
-//    case X:
-//    {
-        dCurrentOutputX = prbsGenX->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
-//        dCurrentOutputY = 0;
-//        dCurrentOutputW = 0;
 
-//        if(dCurrentOutputX < -100)
-//        {
-//            outCurrentOutput = Y;
-//            prbsGen->startPRBS();
-//            tempoReal.restart();
-//        }
-//    }break;
+    dCurrentOutputX = prbsGenX->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
+    dCurrentOutputY = prbsGenY->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
+    dCurrentOutputW = prbsGenW->dGetValue(angularAmp);
 
-//    case Y:
-//    {
-//        dCurrentOutputX = 0;
-        dCurrentOutputY = prbsGenY->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
-//        dCurrentOutputW = 0;
+    if(dCurrentOutputW <= -900 && dCurrentOutputY <= -900 && dCurrentOutputX <= -900)
+    {
+        outCurrentOutput = None;
+        tmrTimerPRBS->stop();
+        tmrAtualizaRobo->stop();
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
+        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
+        ui->pagePRBSParameters->setEnabled(true);
+        ui->saveButton->setEnabled(true);
 
-//        if(dCurrentOutputY < -100)
-//        {
-//            outCurrentOutput = W;
-//            prbsGen->startPRBS();
-//            tempoReal.restart();
-//        }
-//    }break;
-
-//    case W:
-//    {
-//        dCurrentOutputX = 0;
-//        dCurrentOutputY = 0;
-        dCurrentOutputW = 0;//prbsGenW->dGetValue(angularAmp);
-
-        if(/*dCurrentOutputW*/prbsGenW->dGetValue(angularAmp) < -100 && dCurrentOutputY < -100 && dCurrentOutputX < -100)
-        {
-            outCurrentOutput = None;
-            tmrTimerPRBS->stop();
-            tmrAtualizaRobo->stop();
-            dCurrentOutputX = 0;
-            dCurrentOutputY = 0;
-            dCurrentOutputW = 0;
-            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
-            ui->pagePRBSParameters->setEnabled(true);
-            ui->saveButton->setEnabled(true);
-
-            vSalvar();
-        }
-//    }break;
-
-//    default://None
-//    {
-//    }
-//        break;
-//    }
-
+        vSalvar();
+    }
 }
 
 void systemidentification::vGetStepValue()
@@ -1151,7 +1112,7 @@ void systemidentification::vGetStepValue()
         dCurrentOutputY = 0;
         dCurrentOutputW = 0;
 
-        if(dCurrentOutputX < -100)
+        if(dCurrentOutputX <= -900)
         {
             outCurrentOutput = Y;
             fTStep = 0;
@@ -1165,7 +1126,7 @@ void systemidentification::vGetStepValue()
         dCurrentOutputY = dGetStepValue(linearAmp);
         dCurrentOutputW = 0;
 
-        if(dCurrentOutputY < -100)
+        if(dCurrentOutputY <= -900)
         {
             outCurrentOutput = W;
             fTStep = 0;
@@ -1179,7 +1140,7 @@ void systemidentification::vGetStepValue()
         dCurrentOutputY = 0;
         dCurrentOutputW = dGetStepValue(angularAmp);
 
-        if(dCurrentOutputW < -100)
+        if(dCurrentOutputW <= -900)
         {
             outCurrentOutput = None;
             tmrAtualizaRobo->stop();
@@ -1246,7 +1207,6 @@ void systemidentification::vAmostrar()
     if(anguloRobo < 0)
         anguloRobo = 2*M_PI + anguloRobo;
     float tempo = tempoReal.nsecsElapsed()/1e9;
-
 
 //    if(outCurrentOutput == X)
 //    {
@@ -1524,7 +1484,7 @@ double systemidentification::dGetStepValue(double amplitude)
     }
     if(fTStep > ui->STEPmaximumTimeBox->value())
     {
-        out = -150;
+        out = -950;
     }
     return out;
 }
@@ -1574,3 +1534,27 @@ void systemidentification::on_saveButton_clicked()
 }
 
 
+
+void systemidentification::on_radCampoReal_clicked()
+{
+    if(ui->radCampoReal->isChecked())
+    {
+        ui->PRBSlinearAmplitudeBox->setSuffix(" %");
+        ui->PRBSangularAmplitudeBox->setSuffix(" %");
+        ui->PRBSbaseValueBox->setSuffix(" %");
+        ui->STEPlinearAmplitudeBox->setSuffix(" %");
+        ui->STEPangularAmplitudeBox->setSuffix(" %");
+    }
+}
+
+void systemidentification::on_radGrSim_clicked()
+{
+    if(ui->radGrSim->isChecked())
+    {
+        ui->PRBSlinearAmplitudeBox->setSuffix(" m/s");
+        ui->PRBSangularAmplitudeBox->setSuffix(" rad/s");
+        ui->PRBSbaseValueBox->setSuffix(" m/s");
+        ui->STEPlinearAmplitudeBox->setSuffix(" m/s");
+        ui->STEPangularAmplitudeBox->setSuffix(" rad/s");
+    }
+}

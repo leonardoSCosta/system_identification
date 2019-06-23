@@ -128,6 +128,8 @@ public:
     QGroupBox *groupOthers;
     QFormLayout *formLayout_2;
     QCheckBox *antialiasingCheck;
+    QRadioButton *radCampoReal;
+    QRadioButton *radGrSim;
     QMenuBar *menuBar;
     QToolBar *mainToolBar;
     QStatusBar *statusBar;
@@ -454,7 +456,7 @@ public:
         toolSignals->addItem(pageSignals, QString::fromUtf8("Signals"));
         pagePRBSParameters = new QWidget();
         pagePRBSParameters->setObjectName(QString::fromUtf8("pagePRBSParameters"));
-        pagePRBSParameters->setGeometry(QRect(0, 0, 194, 127));
+        pagePRBSParameters->setGeometry(QRect(0, 0, 194, 141));
         formLayout_3 = new QFormLayout(pagePRBSParameters);
         formLayout_3->setSpacing(6);
         formLayout_3->setContentsMargins(11, 11, 11, 11);
@@ -474,7 +476,8 @@ public:
         PRBSlinearAmplitudeBox->setObjectName(QString::fromUtf8("PRBSlinearAmplitudeBox"));
         PRBSlinearAmplitudeBox->setMaximumSize(QSize(90, 25));
         PRBSlinearAmplitudeBox->setDecimals(1);
-        PRBSlinearAmplitudeBox->setMaximum(3.000000000000000);
+        PRBSlinearAmplitudeBox->setMinimum(-100.000000000000000);
+        PRBSlinearAmplitudeBox->setMaximum(100.000000000000000);
         PRBSlinearAmplitudeBox->setSingleStep(0.100000000000000);
         PRBSlinearAmplitudeBox->setValue(1.000000000000000);
 
@@ -491,8 +494,8 @@ public:
         PRBSbaseValueBox->setObjectName(QString::fromUtf8("PRBSbaseValueBox"));
         PRBSbaseValueBox->setMaximumSize(QSize(90, 25));
         PRBSbaseValueBox->setDecimals(1);
-        PRBSbaseValueBox->setMinimum(-3.000000000000000);
-        PRBSbaseValueBox->setMaximum(3.000000000000000);
+        PRBSbaseValueBox->setMinimum(-100.000000000000000);
+        PRBSbaseValueBox->setMaximum(100.000000000000000);
         PRBSbaseValueBox->setSingleStep(0.100000000000000);
 
         formLayout_3->setWidget(2, QFormLayout::FieldRole, PRBSbaseValueBox);
@@ -523,7 +526,8 @@ public:
         PRBSangularAmplitudeBox->setObjectName(QString::fromUtf8("PRBSangularAmplitudeBox"));
         PRBSangularAmplitudeBox->setMaximumSize(QSize(90, 25));
         PRBSangularAmplitudeBox->setDecimals(1);
-        PRBSangularAmplitudeBox->setMaximum(30.000000000000000);
+        PRBSangularAmplitudeBox->setMinimum(-100.000000000000000);
+        PRBSangularAmplitudeBox->setMaximum(100.000000000000000);
         PRBSangularAmplitudeBox->setSingleStep(0.100000000000000);
         PRBSangularAmplitudeBox->setValue(1.000000000000000);
 
@@ -533,6 +537,7 @@ public:
         pageStepParameter = new QWidget();
         pageStepParameter->setObjectName(QString::fromUtf8("pageStepParameter"));
         pageStepParameter->setEnabled(true);
+        pageStepParameter->setGeometry(QRect(0, 0, 174, 192));
         formLayout_5 = new QFormLayout(pageStepParameter);
         formLayout_5->setSpacing(6);
         formLayout_5->setContentsMargins(11, 11, 11, 11);
@@ -543,6 +548,9 @@ public:
         label_10 = new QLabel(pageStepParameter);
         label_10->setObjectName(QString::fromUtf8("label_10"));
         label_10->setMaximumSize(QSize(100, 40));
+        QFont font;
+        font.setPointSize(11);
+        label_10->setFont(font);
 
         formLayout_5->setWidget(0, QFormLayout::LabelRole, label_10);
 
@@ -550,7 +558,8 @@ public:
         STEPlinearAmplitudeBox->setObjectName(QString::fromUtf8("STEPlinearAmplitudeBox"));
         STEPlinearAmplitudeBox->setMaximumSize(QSize(90, 25));
         STEPlinearAmplitudeBox->setDecimals(1);
-        STEPlinearAmplitudeBox->setMaximum(3.000000000000000);
+        STEPlinearAmplitudeBox->setMinimum(-100.000000000000000);
+        STEPlinearAmplitudeBox->setMaximum(100.000000000000000);
         STEPlinearAmplitudeBox->setSingleStep(0.100000000000000);
 
         formLayout_5->setWidget(0, QFormLayout::FieldRole, STEPlinearAmplitudeBox);
@@ -558,6 +567,7 @@ public:
         label_11 = new QLabel(pageStepParameter);
         label_11->setObjectName(QString::fromUtf8("label_11"));
         label_11->setMaximumSize(QSize(100, 40));
+        label_11->setFont(font);
 
         formLayout_5->setWidget(1, QFormLayout::LabelRole, label_11);
 
@@ -565,7 +575,8 @@ public:
         STEPangularAmplitudeBox->setObjectName(QString::fromUtf8("STEPangularAmplitudeBox"));
         STEPangularAmplitudeBox->setMaximumSize(QSize(90, 25));
         STEPangularAmplitudeBox->setDecimals(1);
-        STEPangularAmplitudeBox->setMaximum(30.000000000000000);
+        STEPangularAmplitudeBox->setMinimum(-100.000000000000000);
+        STEPangularAmplitudeBox->setMaximum(100.000000000000000);
         STEPangularAmplitudeBox->setSingleStep(0.100000000000000);
 
         formLayout_5->setWidget(1, QFormLayout::FieldRole, STEPangularAmplitudeBox);
@@ -573,6 +584,7 @@ public:
         label_12 = new QLabel(pageStepParameter);
         label_12->setObjectName(QString::fromUtf8("label_12"));
         label_12->setMaximumSize(QSize(100, 25));
+        label_12->setFont(font);
 
         formLayout_5->setWidget(2, QFormLayout::LabelRole, label_12);
 
@@ -586,6 +598,7 @@ public:
         label_13 = new QLabel(pageStepParameter);
         label_13->setObjectName(QString::fromUtf8("label_13"));
         label_13->setMaximumSize(QSize(100, 40));
+        label_13->setFont(font);
 
         formLayout_5->setWidget(3, QFormLayout::LabelRole, label_13);
 
@@ -600,18 +613,21 @@ public:
         labelTminX = new QLabel(pageStepParameter);
         labelTminX->setObjectName(QString::fromUtf8("labelTminX"));
         labelTminX->setMaximumSize(QSize(100, 25));
+        labelTminX->setFont(font);
 
         formLayout_5->setWidget(4, QFormLayout::LabelRole, labelTminX);
 
         labelTminY = new QLabel(pageStepParameter);
         labelTminY->setObjectName(QString::fromUtf8("labelTminY"));
         labelTminY->setMaximumSize(QSize(100, 25));
+        labelTminY->setFont(font);
 
         formLayout_5->setWidget(5, QFormLayout::LabelRole, labelTminY);
 
         labelTminW = new QLabel(pageStepParameter);
         labelTminW->setObjectName(QString::fromUtf8("labelTminW"));
         labelTminW->setMaximumSize(QSize(100, 25));
+        labelTminW->setFont(font);
 
         formLayout_5->setWidget(6, QFormLayout::LabelRole, labelTminW);
 
@@ -860,6 +876,18 @@ public:
 
         formLayout_2->setWidget(0, QFormLayout::LabelRole, antialiasingCheck);
 
+        radCampoReal = new QRadioButton(groupOthers);
+        radCampoReal->setObjectName(QString::fromUtf8("radCampoReal"));
+        radCampoReal->setChecked(false);
+
+        formLayout_2->setWidget(1, QFormLayout::LabelRole, radCampoReal);
+
+        radGrSim = new QRadioButton(groupOthers);
+        radGrSim->setObjectName(QString::fromUtf8("radGrSim"));
+        radGrSim->setChecked(true);
+
+        formLayout_2->setWidget(2, QFormLayout::LabelRole, radGrSim);
+
 
         formLayout->setWidget(1, QFormLayout::FieldRole, groupOthers);
 
@@ -1010,6 +1038,8 @@ public:
         connectVision->setText(QApplication::translate("systemidentification", "Connect", nullptr));
         groupOthers->setTitle(QApplication::translate("systemidentification", "Others", nullptr));
         antialiasingCheck->setText(QApplication::translate("systemidentification", "Turn on antialiasing", nullptr));
+        radCampoReal->setText(QApplication::translate("systemidentification", "Using on Field ", nullptr));
+        radGrSim->setText(QApplication::translate("systemidentification", "Using on grSim", nullptr));
         tabs->setTabText(tabs->indexOf(tabConfiguration), QApplication::translate("systemidentification", "Configuration", nullptr));
     } // retranslateUi
 

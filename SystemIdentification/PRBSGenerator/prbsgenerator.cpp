@@ -42,7 +42,7 @@ double PRBSGenerator::dGetValue(double Amplitude)
     out = outValue*Amplitude;
 
     if(buffer == initialValue || count > 255 )
-        out = -150;
+        out = -950;
 
     return out;
 }

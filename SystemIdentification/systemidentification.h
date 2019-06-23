@@ -137,6 +137,10 @@ private slots:
 
     void on_saveButton_clicked();
 
+    void on_radCampoReal_clicked();
+
+    void on_radGrSim_clicked();
+
 public:
     double dCurrentOutputX, dCurrentOutputY, dCurrentOutputW;//Stores the current output signal
     Output outCurrentOutput; //Stores the current output being excited
