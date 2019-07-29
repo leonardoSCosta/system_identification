@@ -147,7 +147,7 @@ public:
 
 private:
     PRBSGenerator *prbsGenX, *prbsGenY, *prbsGenW;
-    QTimer *tmrTimerPRBS, *tmrTimerStep,*tmrAtualizaRobo;
+    QTimer *tmrTimerPRBS, *tmrTimerStep, *tmrAtualizaRobo;
     QTimer *tmrAmostragem;
     QElapsedTimer tempoReal;
 

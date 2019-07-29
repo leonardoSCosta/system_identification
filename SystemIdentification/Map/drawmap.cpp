@@ -46,9 +46,10 @@ void drawMap::vDesenhaAmbiente(AmbienteCampo *acAmbiente, QPixmap &pmImagem, boo
 {
     QRect retanguloCampo(iOffsetCampo/fEscalaX , (-1)*(iOffsetCampo/fEscalaY ), qRound((vt2dTamanhoCampo.x()) / fEscalaX ), (-1)*qRound((vt2dTamanhoCampo.y()) / fEscalaY ));
 
-    QPainter paint(&pmImagem);
+    QPixmap pmAux = pmImagem;
+    QPainter paint(&pmAux);
 
-    pmImagem.fill(QColor(0,128,0));
+    pmAux.fill(QColor(0,128,0));
 
 
 
@@ -215,7 +216,7 @@ void drawMap::vDesenhaAmbiente(AmbienteCampo *acAmbiente, QPixmap &pmImagem, boo
 
     paint.setPen(QPen(Qt::white, 2, Qt::SolidLine, Qt::SquareCap, Qt::RoundJoin));
     paint.end();
-
+    pmImagem = pmAux;
 }
 
 void drawMap::vDesenhaGol(QPainter *pntPincel, QVector2D vt2dTamanhoMatriz, Time _time, int _iLadoCampo)

@@ -1,2 +1,6 @@
 
 *.user
+
+build-SystemIdentification-Desktop_Qt_5_12_0_GCC_64bit-Debug/
+
+build-SystemIdentification-Desktop_Qt_5_13_0_GCC_64bit-Debug/

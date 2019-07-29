@@ -61,6 +61,21 @@ systemidentification::systemidentification(QWidget *parent) :
 
 systemidentification::~systemidentification()
 {
+    if(pmImagemCampo != nullptr)
+    {
+        delete pmImagemCampo;
+    }
+    if(grsimSimulador != nullptr)
+    {
+        delete grsimSimulador;
+    }
+    delete futbolEnvironment;
+    delete serieVx;
+    delete serieVy;
+    delete serieVw;
+    delete prbsGenX;
+    delete prbsGenY;
+    delete prbsGenW;
     delete ui;
 }
 
@@ -906,7 +921,7 @@ void systemidentification::vAtualizaGraficos()
 {
     QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
 
-    if(ui->signalPRBS->isChecked())
+    if(ui->signalPRBS->isChecked() && tmrAmostragem->isActive())
     {
         float tempo = tempoReal.nsecsElapsed()/1e9;
 //        if(outCurrentOutput == X)
@@ -925,7 +940,7 @@ void systemidentification::vAtualizaGraficos()
             serieVw->at(1)->append(tempo, velRobo.z());
 //        }
     }
-    else if(ui->signalStep->isChecked())
+    else if(ui->signalStep->isChecked() && tmrAmostragem->isActive())
     {
         if(outCurrentOutput == X)
         {
@@ -1077,9 +1092,9 @@ void systemidentification::vGetPRBSValue()
     double linearAmp = ui->PRBSlinearAmplitudeBox->value();
     double angularAmp = ui->PRBSangularAmplitudeBox->value();
 
-    dCurrentOutputX = prbsGenX->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
-    dCurrentOutputY = prbsGenY->dGetValue(linearAmp) + ui->PRBSbaseValueBox->value();
-    dCurrentOutputW = prbsGenW->dGetValue(angularAmp);
+    dCurrentOutputX = prbsGenX->dGetValue(linearAmp)  + ui->PRBSbaseValueLinearBox->value();
+    dCurrentOutputY = prbsGenY->dGetValue(linearAmp)  + ui->PRBSbaseValueLinearBox->value();
+    dCurrentOutputW = prbsGenW->dGetValue(angularAmp) + ui->PRBSbaseValueAngularBox->value();
 
     if(dCurrentOutputW <= -900 && dCurrentOutputY <= -900 && dCurrentOutputX <= -900)
     {
@@ -1255,7 +1270,7 @@ void systemidentification::on_stopButton_clicked()
 
 void systemidentification::on_PRBSlinearAmplitudeBox_valueChanged(double arg1)
 {
-    int base = ui->PRBSbaseValueBox->value();
+    int base = ui->PRBSbaseValueLinearBox->value();
     if(arg1 > 0)
     {
 
@@ -1276,14 +1291,15 @@ void systemidentification::on_PRBSlinearAmplitudeBox_valueChanged(double arg1)
 
 void systemidentification::on_PRBSangularAmplitudeBox_valueChanged(double arg1)
 {
+    int base = ui->PRBSbaseValueAngularBox->value();
     if(arg1 > 0)
     {
-        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(0, arg1);
+        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(base, arg1);
     }
 
     if(arg1 < 0)
     {
-        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(arg1, 0);
+        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(arg1, base);
     }
 }
 
@@ -1541,7 +1557,8 @@ void systemidentification::on_radCampoReal_clicked()
     {
         ui->PRBSlinearAmplitudeBox->setSuffix(" %");
         ui->PRBSangularAmplitudeBox->setSuffix(" %");
-        ui->PRBSbaseValueBox->setSuffix(" %");
+        ui->PRBSbaseValueLinearBox->setSuffix(" %");
+        ui->PRBSbaseValueAngularBox->setSuffix(" %");
         ui->STEPlinearAmplitudeBox->setSuffix(" %");
         ui->STEPangularAmplitudeBox->setSuffix(" %");
     }
@@ -1553,7 +1570,8 @@ void systemidentification::on_radGrSim_clicked()
     {
         ui->PRBSlinearAmplitudeBox->setSuffix(" m/s");
         ui->PRBSangularAmplitudeBox->setSuffix(" rad/s");
-        ui->PRBSbaseValueBox->setSuffix(" m/s");
+        ui->PRBSbaseValueLinearBox->setSuffix(" m/s");
+        ui->PRBSbaseValueAngularBox->setSuffix(" rad/s");
         ui->STEPlinearAmplitudeBox->setSuffix(" m/s");
         ui->STEPangularAmplitudeBox->setSuffix(" rad/s");
     }
