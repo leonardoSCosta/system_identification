@@ -1,10 +1,5 @@
 #include "prbsgenerator.h"
 
-int PRBSGenerator::getCount() const
-{
-    return count;
-}
-
 PRBSGenerator::PRBSGenerator()
 {
     buffer = 0;
@@ -45,5 +40,10 @@ double PRBSGenerator::dGetValue(double Amplitude)
         out = -950;
 
     return out;
+}
+
+int PRBSGenerator::getCount() const
+{
+    return count;
 }
 

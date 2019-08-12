@@ -21,6 +21,8 @@
 #include <QScatterSeries>
 #include <QValueAxis>
 
+#include <QCustomPlot/qcustomplot.h>
+
 #include "Network/robofeicontroller.h"
 #include "Radio/radiobase.h"
 #include "Ambiente/futbolenvironment.h"
@@ -28,6 +30,9 @@
 #include "Simulador/simulator.h"
 
 #include "PRBSGenerator/prbsgenerator.h"
+#include "GBNGenerator/gbngenerator.h"
+
+#include "Constantes_e_Funcoes_Auxiliares/auxiliar.h"
 
 namespace Ui {
 class systemidentification;
@@ -62,13 +67,10 @@ private:
     QPixmap *pmImagemCampo;
     drawMap *dmCampo;
 
-    QChartView *chartViewVx, *chartViewVy, *chartViewVw;
-    QVector<QLineSeries *> *serieVx, *serieVy, *serieVw;
-
     RoboFei_Simulator *grsimSimulador;
 
     void vConfiguraInterface();
-    QChart *chartConfiguraGrafico(QString _velocidade, QString _unidade, QVector<QLineSeries*> *serie);
+    void vConfiguraGrafico(QString _velocidade, QString _unidade, QCustomPlot *customPlot);
     void vAtualizaGraficos();
     void vSalvar();
     void vAbrirArquivos(QString fileName, QFile &file);
@@ -115,31 +117,28 @@ private slots:
 private slots:
     void on_startButton_clicked();
 
-    void on_antialiasingCheck_toggled(bool checked);
-
-    void on_PRBSswitchingTimeBox_valueChanged(int arg1);
-
     void on_stopButton_clicked();
 
-    void on_PRBSlinearAmplitudeBox_valueChanged(double arg1);
-
-    void on_PRBSangularAmplitudeBox_valueChanged(double arg1);
-
-    void on_signalPRBS_clicked(bool checked);
-
-    void on_signalStep_clicked(bool checked);
-
-    void on_STEPlinearAmplitudeBox_valueChanged(double arg1);
-
-    void on_STEPangularAmplitudeBox_valueChanged(double arg1);
-
-    void on_STEPmaximumTimeBox_valueChanged(int arg1);
-
     void on_saveButton_clicked();
+
+    void on_antialiasingCheck_toggled(bool checked);
+
+    //PRBS
+    void on_signalPRBS_clicked(bool checked);
+    //PRBS
+
+    //STEP
+    void on_signalStep_clicked(bool checked);
+    //STEP
+
+    //GBN
+    void on_signalGBN_clicked(bool checked);
+    //GBN
 
     void on_radCampoReal_clicked();
 
     void on_radGrSim_clicked();
+
 
 public:
     double dCurrentOutputX, dCurrentOutputY, dCurrentOutputW;//Stores the current output signal
@@ -147,7 +146,9 @@ public:
 
 private:
     PRBSGenerator *prbsGenX, *prbsGenY, *prbsGenW;
-    QTimer *tmrTimerPRBS, *tmrTimerStep, *tmrAtualizaRobo;
+    GBNGenerator  *gbnGenX , *gbnGenY , *gbnGenW ;
+
+    QTimer *tmrTimerPRBS, *tmrTimerStep, *tmrTimerGBN, *tmrAtualizaRobo;
     QTimer *tmrAmostragem;
     QElapsedTimer tempoReal;
 
@@ -162,6 +163,7 @@ private:
 public slots:
     void vGetPRBSValue();
     void vGetStepValue();
+    void vGetGBNValue();
     void vAtualizaRobo();
     void vAmostrar();
 };

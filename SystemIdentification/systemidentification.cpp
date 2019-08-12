@@ -21,13 +21,23 @@ systemidentification::systemidentification(QWidget *parent) :
 
     grsimSimulador = nullptr;
 
+    //PRBS Setup
+    tmrTimerPRBS = new QTimer(this);
+    connect(tmrTimerPRBS, &QTimer::timeout, this, &systemidentification::vGetPRBSValue);
+
     prbsGenX = new PRBSGenerator();
     prbsGenY = new PRBSGenerator();
     prbsGenW = new PRBSGenerator();
 
-    tmrTimerPRBS = new QTimer(this);
-    connect(tmrTimerPRBS, &QTimer::timeout, this, &systemidentification::vGetPRBSValue);
+    //GBN Setup
+    tmrTimerGBN = new QTimer(this);
+    connect(tmrTimerGBN, &QTimer::timeout, this, &systemidentification::vGetGBNValue);
 
+    gbnGenX = new GBNGenerator();
+    gbnGenY = new GBNGenerator();
+    gbnGenW = new GBNGenerator();
+
+    //Step Setup
     tmrTimerStep = new QTimer(this);
     connect(tmrTimerStep, &QTimer::timeout, this, &systemidentification::vGetStepValue);
 
@@ -40,21 +50,10 @@ systemidentification::systemidentification(QWidget *parent) :
     dCurrentOutputX = dCurrentOutputY = dCurrentOutputW = 0;
     outCurrentOutput = None;
 
-    serieVx = new QVector<QLineSeries*>;
-    serieVy = new QVector<QLineSeries*>;
-    serieVw = new QVector<QLineSeries*>;
-
-//    fileVx.close();
-//    fileVy.close();
-//    fileVw.close();
-//    filePx.close();
-//    filePy.close();
-//    filePw.close();
     fileX.close();
     fileY.close();
     fileW.close();
     dadosX = dadosY = dadosW = "";
-//    dadosVw = dadosVy = dadosVx = dadosPx = dadosPy = dadosPw = "";
 
     vConfiguraInterface();
 }
@@ -70,9 +69,6 @@ systemidentification::~systemidentification()
         delete grsimSimulador;
     }
     delete futbolEnvironment;
-    delete serieVx;
-    delete serieVy;
-    delete serieVw;
     delete prbsGenX;
     delete prbsGenY;
     delete prbsGenW;
@@ -137,35 +133,9 @@ void systemidentification::vConfiguraInterface()
     //Radio
 
     //Graficos
-    QChart::ChartTheme tema = QChart::ChartTheme::ChartThemeDark;
-    chartViewVx = new QChartView(chartConfiguraGrafico("Vx", "(m/s)", serieVx));
-    chartViewVx->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    chartViewVx->setMaximumSize(550,300);
-    chartViewVx->setMinimumSize(100,100);
-    chartViewVx->chart()->setMargins(QMargins(5,5,5,5));
-    chartViewVx->chart()->setTheme(tema);
-
-    chartViewVy = new QChartView(chartConfiguraGrafico("Vy", "(m/s)", serieVy));
-    chartViewVy->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    chartViewVy->setMaximumSize(550,300);
-    chartViewVy->setMinimumSize(100,100);
-    chartViewVy->chart()->setMargins(QMargins(5,5,5,5));
-    chartViewVy->chart()->setTheme(tema);
-
-    chartViewVw = new QChartView(chartConfiguraGrafico("Vw", "(rad/s)", serieVw));
-    chartViewVw->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    chartViewVw->setMaximumSize(550,300);
-    chartViewVw->setMinimumSize(100,100);
-    chartViewVw->chart()->setMargins(QMargins(5,5,5,5));
-    chartViewVw->chart()->setTheme(tema);
-
-    ui->layoutGraphs->addWidget(chartViewVx);
-    ui->layoutGraphs->addWidget(chartViewVy);
-    ui->layoutGraphs->addWidget(chartViewVw);
-
-    chartViewVx->setRenderHint(QPainter::Antialiasing, false);
-    chartViewVy->setRenderHint(QPainter::Antialiasing, false);
-    chartViewVw->setRenderHint(QPainter::Antialiasing, false);
+    vConfiguraGrafico("Vx", "[m/s]", ui->qcpPlotX);
+    vConfiguraGrafico("Vy", "[m/s]", ui->qcpPlotY);
+    vConfiguraGrafico("Vw", "[rad/s]", ui->qcpPlotW);
     //Graficos
 }
 
@@ -563,7 +533,44 @@ void systemidentification::vAtualizaAliado(SSL_DetectionFrame frameDeteccao, Tim
 
         futbolEnvironment->vSetaRobosEmCampo(futbolEnvironment->iPegaRobosEmCampo()+1);
         atbAtributosRobo.dVelocidadeAngular = (roboAliado.orientation() - atbAtributosRobo.rotation)*dFPS;
-        atbAtributosRobo.rotation = roboAliado.orientation();
+
+        //Usar angulo de -inf a +inf
+        float anguloVisao = roboAliado.orientation(), anguloAtualReduzido = atbAtributosRobo.rotation;
+        if(anguloVisao < 0)// [-180;180] -> [0,360]
+            anguloVisao += 2*M_PI;
+
+        if(qAbs(anguloAtualReduzido) > 2*M_PI)
+        {
+            float fatorConversao = anguloAtualReduzido/(2*M_PI) - trunc(anguloAtualReduzido/(2*M_PI));
+            anguloAtualReduzido = fatorConversao * 2*M_PI;
+        }
+
+        QVector2D vt2dAnguloVisao(qCos(anguloVisao)        , qSin(anguloVisao)         ),
+                  vt2dAnguloAtual(qCos(anguloAtualReduzido), qSin(anguloAtualReduzido) );
+
+        //Calcula a variacao de angulo em graus
+        float anguloIncremento = clsAuxiliar::fAnguloVetor1Vetor2(vt2dAnguloVisao, vt2dAnguloAtual)*M_PI/180;
+
+        //Se o sinal do anguloVisao e do anguloReduzido forem diferentes, transforma o anguloReduzido para um angulo positivo
+        if(qRound(anguloAtualReduzido/qAbs(anguloAtualReduzido)) != qRound(anguloVisao/qAbs(anguloVisao)))
+            anguloAtualReduzido += 2*M_PI;
+
+        //Multiplica o incremento pelo sinal da diferença entre os angulos, isso fara com que o incremento seja somado caso anguloVisao > anguloReduzido, ou
+        //seja subtraido caso anguloVisao < anguloReduzido
+        anguloIncremento *= qRound((anguloVisao - anguloAtualReduzido)/qAbs(anguloVisao - anguloAtualReduzido));
+
+        //Se houve troca de quadrante do angulo visao do 1 para o 4 ou 4 para o 1, devemos inverter o sinal
+        if(clsAuxiliar::iCalculaQuadrante360(anguloVisao) == 4 && clsAuxiliar::iCalculaQuadrante360(anguloAtualReduzido) == 1)
+            anguloIncremento *= -1;
+        else if(clsAuxiliar::iCalculaQuadrante360(anguloVisao) == 1 && clsAuxiliar::iCalculaQuadrante360(anguloAtualReduzido) == 4)
+            anguloIncremento *= -1;
+
+        atbAtributosRobo.rotation += anguloIncremento;
+
+//        if(atbAtributosRobo.id == ui->robotID->value())
+//            qDebug()<< "Angulo Atual = "    << atbAtributosRobo.rotation*180/M_PI << "Angulo Visao = " << anguloVisao*180/M_PI
+//                    << "Angulo Atual Reduzido = " << anguloAtualReduzido*180/M_PI << "Angulo Incremento = " << anguloIncremento*180/M_PI;
+
         atbAtributosRobo.bEmCampo = true;
         atbAtributosRobo.iCameraRobo = frameDeteccao.camera_id();
         atbAtributosRobo.iCameraFrame[atbAtributosRobo.iCameraRobo] = frameDeteccao.frame_number();
@@ -876,76 +883,81 @@ void systemidentification::vRecebeDadosSerialPort()
 
 }
 
-QChart *systemidentification::chartConfiguraGrafico(QString _velocidade, QString _unidade, QVector<QLineSeries *> *serie)
+void systemidentification::vConfiguraGrafico(QString _velocidade, QString _unidade, QCustomPlot *customPlot)
 {
-    //![1]
-    QChart *chart = new QChart();
-    //chart->setTitle("Teste");
-    chart->legend()->setVisible(true);
-    //![1]
+    // add two new graphs and set their look:
+    customPlot->addGraph();
+    customPlot->graph(0)->setPen(QPen(Qt::blue)); // line color blue for first graph
+    customPlot->graph(0)->setName( _velocidade + " sent " + _unidade);
+    customPlot->addGraph();
+    customPlot->graph(1)->setPen(QPen(Qt::red)); // line color red for second graph
+    customPlot->graph(1)->setName( _velocidade + " measured " + _unidade);
 
-    //![2]
-    serie->append(new QLineSeries(chart));
-    serie->at(0)->setName(_velocidade + " - Sent");
-    serie->at(0)->append(0,0);
-    serie->at(0)->append(10,10);
-    chart->addSeries(serie->at(0));
+    // set some pens, brushes and backgrounds:
+    customPlot->xAxis->setBasePen(QPen(Qt::white, 1));
+    customPlot->yAxis->setBasePen(QPen(Qt::white, 1));
 
-    serie->append(new QLineSeries(chart));
-    serie->at(1)->setName(_velocidade + " - Measured");
-    serie->at(1)->append(2,2);
-    serie->at(1)->append(8,8);
-    chart->addSeries(serie->at(1));
-    //![2]
+    customPlot->xAxis->setTickPen(QPen(Qt::white, 1));
+    customPlot->yAxis->setTickPen(QPen(Qt::white, 1));
 
-    //![3]
-    chart->createDefaultAxes();
-    chart->axes(Qt::Horizontal).first()->setRange(0, 25.5);
-    chart->axes(Qt::Horizontal).first()->setTitleText("t (s)");
-    chart->axes(Qt::Vertical).first()->setRange(-3, 3);
-    chart->axes(Qt::Vertical).first()->setTitleText("v "+_unidade);
+    customPlot->xAxis->setTickLabelColor(Qt::white);
+    customPlot->yAxis->setTickLabelColor(Qt::white);
 
-    //![3]
-    //!
-    //![4]
-    // Add space to label to add space between labels and axis
-    QValueAxis *axisY = qobject_cast<QValueAxis*>(chart->axes(Qt::Vertical).first());
-    Q_ASSERT(axisY);
-    axisY->setLabelFormat("%.1f  ");
-    //![4]
+    customPlot->xAxis->setSubTickPen(QPen(Qt::white, 1));
+    customPlot->yAxis->setSubTickPen(QPen(Qt::white, 1));
 
-    return chart;
+    customPlot->xAxis->setLabelColor(Qt::white);
+    customPlot->yAxis->setLabelColor(Qt::white);
+
+    customPlot->xAxis->setUpperEnding(QCPLineEnding::esSpikeArrow);
+    customPlot->yAxis->setUpperEnding(QCPLineEnding::esSpikeArrow);
+
+    QLinearGradient plotGradient;
+    plotGradient.setStart(0, 0);
+    plotGradient.setFinalStop(0, 350);
+    plotGradient.setColorAt(0, QColor(80, 80, 80));
+    plotGradient.setColorAt(1, QColor(50, 50, 50));
+    customPlot->setBackground(plotGradient);
+
+
+    // configure axis
+    customPlot->xAxis->setLabel("Time [s]");
+    customPlot->yAxis->setLabel("Velocity " + _unidade);
+
+    // enable legends
+    customPlot->legend->setVisible(true);
+    customPlot->legend->setBrush(QColor(80, 80, 80));
+    customPlot->legend->setTextColor(Qt::white);
+
+
+    // Note: we could have also just called customPlot->rescaleAxes(); instead
+    // Allow user to drag axis ranges with mouse, zoom with mouse wheel and select graphs by clicking:
+    customPlot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom | QCP::iSelectPlottables);
 }
 
 void systemidentification::vAtualizaGraficos()
 {
     QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
 
-    if(ui->signalPRBS->isChecked() && tmrAmostragem->isActive())
+    if((ui->signalPRBS->isChecked() || ui->signalGBN->isChecked()) && tmrAmostragem->isActive())
     {
-        float tempo = tempoReal.nsecsElapsed()/1e9;
-//        if(outCurrentOutput == X)
-//        {
-            serieVx->at(0)->append(tempo, dCurrentOutputX);
-            serieVx->at(1)->append(tempo, velRobo.x());
-//        }
-//        else if(outCurrentOutput == Y)
-//        {
-            serieVy->at(0)->append(tempo, dCurrentOutputY);
-            serieVy->at(1)->append(tempo, velRobo.y());
-//        }
-//        else if(outCurrentOutput == W)
-//        {
-            serieVw->at(0)->append(tempo, dCurrentOutputW);
-            serieVw->at(1)->append(tempo, velRobo.z());
-//        }
+        double tempo = tempoReal.nsecsElapsed()/1e9;
+
+        ui->qcpPlotX->graph(0)->addData(tempo, dCurrentOutputX);
+        ui->qcpPlotX->graph(1)->addData(tempo, velRobo.x());
+
+        ui->qcpPlotY->graph(0)->addData(tempo, dCurrentOutputY);
+        ui->qcpPlotY->graph(1)->addData(tempo, velRobo.y());
+
+        ui->qcpPlotW->graph(0)->addData(tempo, dCurrentOutputW);
+        ui->qcpPlotW->graph(1)->addData(tempo, velRobo.z());
     }
     else if(ui->signalStep->isChecked() && tmrAmostragem->isActive())
     {
         if(outCurrentOutput == X)
         {
-            serieVx->at(0)->append(fTStep, dCurrentOutputX);
-            serieVx->at(1)->append(fTStep, velRobo.x());
+            ui->qcpPlotX->graph(0)->addData(fTStep, dCurrentOutputX);
+            ui->qcpPlotX->graph(1)->addData(fTStep, velRobo.x());
 
             if(velRobo.x()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminXValue->text() == "0 ms")
             {
@@ -954,8 +966,8 @@ void systemidentification::vAtualizaGraficos()
         }
         else if(outCurrentOutput == Y)
         {
-            serieVy->at(0)->append(fTStep, dCurrentOutputY);
-            serieVy->at(1)->append(fTStep, velRobo.y());
+            ui->qcpPlotY->graph(0)->addData(fTStep, dCurrentOutputY);
+            ui->qcpPlotY->graph(1)->addData(fTStep, velRobo.y());
 
             if(velRobo.y()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminYValue->text() == "0 ms")
             {
@@ -964,8 +976,8 @@ void systemidentification::vAtualizaGraficos()
         }
         else if(outCurrentOutput == W)
         {
-            serieVw->at(0)->append(fTStep, dCurrentOutputW);
-            serieVw->at(1)->append(fTStep, velRobo.z());
+            ui->qcpPlotW->graph(0)->addData(fTStep, dCurrentOutputW);
+            ui->qcpPlotW->graph(1)->addData(fTStep, velRobo.z());
 
             if(velRobo.z()/(0.632*ui->STEPangularAmplitudeBox->value()) >= 1 && ui->labelTminWValue->text() == "0 ms")
             {
@@ -973,6 +985,14 @@ void systemidentification::vAtualizaGraficos()
             }
         }
     }
+
+    ui->qcpPlotX->rescaleAxes();
+    ui->qcpPlotY->rescaleAxes();
+    ui->qcpPlotW->rescaleAxes();
+
+    ui->qcpPlotX->replot();
+    ui->qcpPlotY->replot();
+    ui->qcpPlotW->replot();
 }
 
 void systemidentification::vSalvar()
@@ -1025,12 +1045,22 @@ void systemidentification::vSalvarDados(QString dados, QFile &file)
 void systemidentification::on_startButton_clicked()
 {
     ui->saveButton->setEnabled(false);
-//    dadosVx = dadosVy = "Time (s);Vsent (m/s);Vmeasured (m/s)\n";
-//    dadosVw = "Time (s);Vsent (rad/s);Vmeasured (rad/s)\n";
-//    dadosPx = dadosPy = "Time (s);Pos (m)\n";
-//    dadosPw = "Time (s);Theta (rad)\n";
+
     dadosX = dadosY = "Time(s);Vsent(m/s);VMeasured(m/s);PosX(m);PosY(m)\n";
     dadosW = "Time(s);Vsent(rad/s);VMeasured(rad/s);Rotation(rad)\n";
+
+    // Reset data
+    QVector<double> auxData;
+    auxData.clear();
+
+    ui->qcpPlotX->graph(0)->setData(auxData, auxData);
+    ui->qcpPlotX->graph(1)->setData(auxData, auxData);
+
+    ui->qcpPlotY->graph(0)->setData(auxData, auxData);
+    ui->qcpPlotY->graph(1)->setData(auxData, auxData);
+
+    ui->qcpPlotW->graph(0)->setData(auxData, auxData);
+    ui->qcpPlotW->graph(1)->setData(auxData, auxData);
 
     tmrAmostragem->start(tempoAmostragem);
     tempoReal.restart();
@@ -1045,13 +1075,6 @@ void systemidentification::on_startButton_clicked()
         prbsGenX->startPRBS();
         prbsGenY->startPRBS();
         prbsGenW->startPRBS();
-
-        serieVw->at(0)->clear();
-        serieVw->at(1)->clear();
-        serieVx->at(0)->clear();
-        serieVx->at(1)->clear();
-        serieVy->at(0)->clear();
-        serieVy->at(1)->clear();
 
         if(ui->PRBSswitchingTimeBox->value() > 0)
         {
@@ -1069,19 +1092,30 @@ void systemidentification::on_startButton_clicked()
         outCurrentOutput = X;
         contadorLedInterface = 0;
 
-        serieVw->at(0)->clear();
-        serieVw->at(1)->clear();
-        serieVx->at(0)->clear();
-        serieVx->at(1)->clear();
-        serieVy->at(0)->clear();
-        serieVy->at(1)->clear();
-
         ui->labelTminXValue->setText("0 ms");
         ui->labelTminYValue->setText("0 ms");
         ui->labelTminWValue->setText("0 ms");
 
         fTStep = 0;
         tmrTimerStep->start(tempoAtualizacaoStep);
+        tmrAtualizaRobo->start(15);
+        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Running");
+    }
+    else if(ui->signalGBN->isChecked())
+    {
+        ui->pageGBNParameters->setEnabled(false);
+
+        outCurrentOutput = X;
+        contadorLedInterface = 0;
+
+        double prob = ui->GBNprobabilityBox->value();
+        int nSamples = 60/(ui->GBNSwitchingTimeBox->value()/1e3);
+
+        gbnGenX->startGBN(nSamples, prob);
+        gbnGenY->startGBN(nSamples, prob);
+        gbnGenW->startGBN(nSamples, prob);
+
+        tmrTimerGBN->start(ui->GBNSwitchingTimeBox->value());
         tmrAtualizaRobo->start(15);
         ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Running");
     }
@@ -1179,19 +1213,39 @@ void systemidentification::vGetStepValue()
     }
 }
 
-void systemidentification::on_antialiasingCheck_toggled(bool checked)
+void systemidentification::vGetGBNValue()
 {
-    chartViewVx->setRenderHint(QPainter::Antialiasing, checked);
-    chartViewVy->setRenderHint(QPainter::Antialiasing, checked);
-    chartViewVw->setRenderHint(QPainter::Antialiasing, checked);
+    double linearAmp = ui->GBNlinearAmplitudeBox->value();
+    double angularAmp = ui->GBNangularAmplitudeBox->value();
+
+    dCurrentOutputX = gbnGenX->dGetValue(linearAmp)  + ui->GBNlinearBaseValueBox->value();
+    dCurrentOutputY = gbnGenY->dGetValue(linearAmp)  + ui->GBNlinearBaseValueBox->value();
+    dCurrentOutputW = gbnGenW->dGetValue(angularAmp) + ui->GBNangularBaseValueBox->value();
+
+    if(dCurrentOutputW <= -900 && dCurrentOutputY <= -900 && dCurrentOutputX <= -900)
+    {
+        outCurrentOutput = None;
+        tmrTimerGBN->stop();
+        tmrAtualizaRobo->stop();
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
+        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
+        ui->pageGBNParameters->setEnabled(true);
+        ui->saveButton->setEnabled(true);
+
+        vSalvar();
+    }
 }
 
-void systemidentification::on_PRBSswitchingTimeBox_valueChanged(int arg1)
+void systemidentification::on_antialiasingCheck_toggled(bool checked)
 {
-    chartViewVx->chart()->axes(Qt::Horizontal).first()->setRange(0, 255*arg1/1e3);
-    chartViewVy->chart()->axes(Qt::Horizontal).first()->setRange(0, 255*arg1/1e3);
-    chartViewVw->chart()->axes(Qt::Horizontal).first()->setRange(0, 255*arg1/1e3);
-
+    ui->qcpPlotX->graph(0)->setAntialiased(checked);
+    ui->qcpPlotX->graph(1)->setAntialiased(checked);
+    ui->qcpPlotY->graph(0)->setAntialiased(checked);
+    ui->qcpPlotY->graph(1)->setAntialiased(checked);
+    ui->qcpPlotW->graph(0)->setAntialiased(checked);
+    ui->qcpPlotW->graph(1)->setAntialiased(checked);
 }
 
 void systemidentification::vAtualizaRobo()
@@ -1219,31 +1273,17 @@ void systemidentification::vAmostrar()
     QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
     QVector2D posRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dPosicaoAtualRobo();
     float anguloRobo  = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->atbRetornaRobo().rotation;
-    if(anguloRobo < 0)
-        anguloRobo = 2*M_PI + anguloRobo;
+
     float tempo = tempoReal.nsecsElapsed()/1e9;
 
-//    if(outCurrentOutput == X)
-//    {
-//        dadosVx += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + "\n";
-//        dadosPx += QString::number(tempo) + ";" + QString::number(posRobo.x()/1e3) + "\n";
-        dadosX  += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + ";" +
-                   QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
-//    }
-//    else if(outCurrentOutput == Y)
-//    {
-//        dadosVy += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + "\n";
-//        dadosPy += QString::number(tempo) + ";" + QString::number(posRobo.y()/1e3) + "\n";
-        dadosY  += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + ";" +
-                   QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
-//    }
-//    else if(outCurrentOutput == W)
-//    {
-//        dadosVw += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + "\n";
-//        dadosPw += QString::number(tempo) + ";" + QString::number(anguloRobo) + "\n";
-        dadosW  += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + ";" +
-                   QString::number(anguloRobo) + "\n";
-//    }
+    dadosX  += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + ";" +
+            QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+
+    dadosY  += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + ";" +
+            QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+
+    dadosW  += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + ";" +
+            QString::number(anguloRobo) + "\n";
 }
 
 void systemidentification::on_stopButton_clicked()
@@ -1253,11 +1293,15 @@ void systemidentification::on_stopButton_clicked()
     dCurrentOutputY = 0;
     dCurrentOutputW = 0;
     ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Interrupted");
+
+    //Stop all timers
     tmrTimerPRBS->stop();
     tmrTimerStep->stop();
+    tmrTimerGBN->stop();
     tmrAtualizaRobo->stop();
     tmrAmostragem->stop();
 
+    //Re-enable the parameters
     if(ui->signalPRBS->isChecked())
     {
         ui->pagePRBSParameters->setEnabled(true);
@@ -1266,80 +1310,11 @@ void systemidentification::on_stopButton_clicked()
     {
         ui->pageStepParameter->setEnabled(true);
     }
-}
-
-void systemidentification::on_PRBSlinearAmplitudeBox_valueChanged(double arg1)
-{
-    int base = ui->PRBSbaseValueLinearBox->value();
-    if(arg1 > 0)
+    else if(ui->signalGBN->isChecked())
     {
-
-        chartViewVx->chart()->axes(Qt::Vertical).first()->setRange(base, arg1);
-        chartViewVy->chart()->axes(Qt::Vertical).first()->setRange(base, arg1);
-    }
-
-    if(arg1 < 0)
-    {
-
-        chartViewVx->chart()->axes(Qt::Vertical).first()->setRange(arg1, base);
-        chartViewVy->chart()->axes(Qt::Vertical).first()->setRange(arg1, base);
-    }
-
-
-}
-
-
-void systemidentification::on_PRBSangularAmplitudeBox_valueChanged(double arg1)
-{
-    int base = ui->PRBSbaseValueAngularBox->value();
-    if(arg1 > 0)
-    {
-        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(base, arg1);
-    }
-
-    if(arg1 < 0)
-    {
-        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(arg1, base);
+        ui->pageGBNParameters->setEnabled(true);
     }
 }
-
-void systemidentification::on_STEPlinearAmplitudeBox_valueChanged(double arg1)
-{
-    if(arg1 > 0)
-    {
-
-        chartViewVx->chart()->axes(Qt::Vertical).first()->setRange(0, arg1);
-        chartViewVy->chart()->axes(Qt::Vertical).first()->setRange(0, arg1);
-    }
-
-    if(arg1 < 0)
-    {
-
-        chartViewVx->chart()->axes(Qt::Vertical).first()->setRange(arg1, 0);
-        chartViewVy->chart()->axes(Qt::Vertical).first()->setRange(arg1, 0);
-    }
-}
-
-void systemidentification::on_STEPangularAmplitudeBox_valueChanged(double arg1)
-{
-    if(arg1 > 0)
-    {
-        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(0, arg1);
-    }
-
-    if(arg1 < 0)
-    {
-        chartViewVw->chart()->axes(Qt::Vertical).first()->setRange(arg1, 0);
-    }
-}
-
-void systemidentification::on_STEPmaximumTimeBox_valueChanged(int arg1)
-{
-    chartViewVx->chart()->axes(Qt::Horizontal).first()->setRange(0, arg1);
-    chartViewVy->chart()->axes(Qt::Horizontal).first()->setRange(0, arg1);
-    chartViewVw->chart()->axes(Qt::Horizontal).first()->setRange(0, arg1);
-}
-
 
 QVector2D systemidentification::decompoeVelocidadeRobo(QVector2D &tempVel, Atributos &_robot)
 {
@@ -1350,8 +1325,6 @@ QVector2D systemidentification::decompoeVelocidadeRobo(QVector2D &tempVel, Atrib
     float _vMax = tempVel.length();//sqrt(pow(tempVel.x(),2) + pow(tempVel.y(),2));
 
     beta = qAtan(qAbs(tempVel.y())/ qAbs(tempVel.x()));
-
-
 
     if(tempVel.x() > 0 && tempVel.y() > 0);//Primeiro quadrante
 
@@ -1510,8 +1483,9 @@ void systemidentification::on_signalPRBS_clicked(bool checked)
 {
     if(checked == true)
     {
-        ui->toolSignals->setItemEnabled(2, false);
         ui->toolSignals->setItemEnabled(1, true);
+        ui->toolSignals->setItemEnabled(2, false);
+        ui->toolSignals->setItemEnabled(3, false);
     }
 }
 
@@ -1521,32 +1495,26 @@ void systemidentification::on_signalStep_clicked(bool checked)
     {
         ui->toolSignals->setItemEnabled(1, false);
         ui->toolSignals->setItemEnabled(2, true);
+        ui->toolSignals->setItemEnabled(3, false);
     }
 }
 
 
 void systemidentification::on_saveButton_clicked()
 {
-    QString fileName = QFileDialog::getSaveFileName(this, "Save data", "Data_"+QTime::currentTime().toString("hh:mm")+"_", "CSV files (.csv)");
+    QString fileName = QFileDialog::getSaveFileName(this, "Save data", "Data_", "CSV files (.csv)");
 
-//    vAbrirArquivos(fileName+"Vx.csv", fileVx);
-//    vAbrirArquivos(fileName+"Vy.csv", fileVy);
-//    vAbrirArquivos(fileName+"Vw.csv", fileVw);
-//    vAbrirArquivos(fileName+"Px.csv", filePx);
-//    vAbrirArquivos(fileName+"Py.csv", filePy);
-//    vAbrirArquivos(fileName+"Pw.csv", filePw);
     vAbrirArquivos(fileName+"X.csv", fileX);
     vAbrirArquivos(fileName+"Y.csv", fileY);
     vAbrirArquivos(fileName+"W.csv", fileW);
     vSalvarDados(dadosX, fileX);
     vSalvarDados(dadosY, fileY);
     vSalvarDados(dadosW, fileW);
-//    vSalvarDados(dadosVx, fileVx);
-//    vSalvarDados(dadosVy, fileVy);
-//    vSalvarDados(dadosVw, fileVw);
-//    vSalvarDados(dadosPx, filePx);
-//    vSalvarDados(dadosPy, filePy);
-//    vSalvarDados(dadosPw, filePw);
+
+    fileName.remove("Data_");
+    ui->qcpPlotX->savePng(fileName+"XGraph.png");
+    ui->qcpPlotY->savePng(fileName+"YGraph.png");
+    ui->qcpPlotW->savePng(fileName+"WGraph.png");
 }
 
 
@@ -1561,6 +1529,10 @@ void systemidentification::on_radCampoReal_clicked()
         ui->PRBSbaseValueAngularBox->setSuffix(" %");
         ui->STEPlinearAmplitudeBox->setSuffix(" %");
         ui->STEPangularAmplitudeBox->setSuffix(" %");
+        ui->GBNlinearAmplitudeBox->setSuffix(" %");
+        ui->GBNangularAmplitudeBox->setSuffix(" %");
+        ui->GBNlinearBaseValueBox->setSuffix(" %");
+        ui->GBNangularBaseValueBox->setSuffix(" %");
     }
 }
 
@@ -1574,5 +1546,19 @@ void systemidentification::on_radGrSim_clicked()
         ui->PRBSbaseValueAngularBox->setSuffix(" rad/s");
         ui->STEPlinearAmplitudeBox->setSuffix(" m/s");
         ui->STEPangularAmplitudeBox->setSuffix(" rad/s");
+        ui->GBNlinearAmplitudeBox->setSuffix(" m/s");
+        ui->GBNangularAmplitudeBox->setSuffix(" rad/s");
+        ui->GBNlinearBaseValueBox->setSuffix(" m/s");
+        ui->GBNangularBaseValueBox->setSuffix(" rad/s");
+    }
+}
+
+void systemidentification::on_signalGBN_clicked(bool checked)
+{
+    if(checked)
+    {
+        ui->toolSignals->setItemEnabled(1, false);
+        ui->toolSignals->setItemEnabled(2, false);
+        ui->toolSignals->setItemEnabled(3, true);
     }
 }

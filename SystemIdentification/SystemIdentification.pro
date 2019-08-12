@@ -12,7 +12,7 @@ QT += gamepad
 QT += multimedia
 QT += charts
 
-greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
+greaterThan(QT_MAJOR_VERSION, 4): QT += widgets printsupport
 
 TARGET = SystemIdentification
 TEMPLATE = app
@@ -39,12 +39,15 @@ CONFIG += c++11
 SOURCES += \
         Ambiente/futbolenvironment.cpp \
         Ambiente/robot.cpp \
+        Constantes_e_Funcoes_Auxiliares/auxiliar.cpp \
         Constantes_e_Funcoes_Auxiliares/constantes.cpp \
+        GBNGenerator/gbngenerator.cpp \
         Map/drawmap.cpp \
         Network/geral.cpp \
         Network/robofeicontroller.cpp \
         Network/robofeinetwork.cpp \
         PRBSGenerator/prbsgenerator.cpp \
+        QCustomPlot/qcustomplot.cpp \
         Radio/radiobase.cpp \
         Simulador/simulator.cpp \
         main.cpp \
@@ -54,12 +57,15 @@ HEADERS += \
         Ambiente/atributos.h \
         Ambiente/futbolenvironment.h \
         Ambiente/robot.h \
+        Constantes_e_Funcoes_Auxiliares/auxiliar.h \
         Constantes_e_Funcoes_Auxiliares/constantes.h \
+        GBNGenerator/gbngenerator.h \
         Map/drawmap.h \
         Network/geral.h \
         Network/robofeicontroller.h \
         Network/robofeinetwork.h \
         PRBSGenerator/prbsgenerator.h \
+        QCustomPlot/qcustomplot.h \
         Radio/radiobase.h \
         Simulador/simulator.h \
         systemidentification.h

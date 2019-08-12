@@ -48,6 +48,7 @@ void drawMap::vDesenhaAmbiente(AmbienteCampo *acAmbiente, QPixmap &pmImagem, boo
 
     QPixmap pmAux = pmImagem;
     QPainter paint(&pmAux);
+    paint.setRenderHint(QPainter::HighQualityAntialiasing);
 
     pmAux.fill(QColor(0,128,0));
 
@@ -539,6 +540,7 @@ void drawMap::vDesenhaPontos(QVector<QVector2D> _caminho, QPixmap &outMap, const
     vConverteCaminhoRealParaImagem(caminho, vt2dTamanhoCampo);
 
     QPainter paint(temp);
+    paint.setRenderHint(QPainter::HighQualityAntialiasing);
 
 
     if(_bVerticalHorizontal == DesenhoHorizontal)
@@ -574,6 +576,7 @@ void drawMap::vDesenhaLinhas(QVector<QVector2D> _caminho, QPixmap &outMap, const
     vConverteCaminhoRealParaImagem(caminho, vt2dTamanhoCampo);
 
     QPainter paint(temp);
+    paint.setRenderHint(QPainter::HighQualityAntialiasing);
 
     if(_bVerticalHorizontal == DesenhoHorizontal)
         paint.translate(0,((vt2dTamanhoCampo.y()+ iOffsetCampo*2 - iEspessuraLinha) / fEscalaY ));
@@ -613,6 +616,8 @@ void drawMap::vDesenhaLinhas(QVector<QVector2D> _caminho, QPixmap &outMap, const
     vConverteCaminhoRealParaImagem(caminho, vt2dTamanhoCampo);
 
     QPainter paint(temp);
+    paint.setRenderHint(QPainter::HighQualityAntialiasing);
+
 
     if(_bVerticalHorizontal == DesenhoHorizontal)
         paint.translate(0,((vt2dTamanhoCampo.y()+ iOffsetCampo*2 - iEspessuraLinha) / fEscalaY ));
@@ -646,7 +651,7 @@ void drawMap::vDesenhaPonto(QVector2D _vt2dPonto, QPixmap &outMap, const QColor 
     vConvertePontoRealParaImagem(_vt2dPonto);
 
     QPainter paint(temp);
-
+    paint.setRenderHint(QPainter::HighQualityAntialiasing);
 
     if(_bVerticalHorizontal == DesenhoHorizontal)
         paint.translate(0,((vt2dTamanhoCampo.y()+ iOffsetCampo*2 - iEspessuraLinha) / fEscalaY ));
@@ -679,6 +684,7 @@ void drawMap::vDesenhaCirculo(QVector2D _vt2dCentro, QPixmap &outMap, int _iRaio
 
 
     QPainter paint(temp);
+    paint.setRenderHint(QPainter::HighQualityAntialiasing);
 
     if(_bVerticalHorizontal == DesenhoHorizontal)
         paint.translate(0,((vt2dTamanhoCampo.y()+ iOffsetCampo*2 - iEspessuraLinha) / fEscalaY ));
@@ -701,6 +707,7 @@ void drawMap::vDesenhaArvoreRRT(QVector<QVector2D> _vt2dPontos, QVector<QVector2
     QPixmap *temp ;
     temp = &outMap;
     QPainter paint(temp);
+    paint.setRenderHint(QPainter::HighQualityAntialiasing);
 
     vConverteCaminhoRealParaImagem(_vt2dPontos  , vt2dTamanhoCampo);
     vConverteCaminhoRealParaImagem(_vt2dParentes, vt2dTamanhoCampo);
@@ -724,6 +731,7 @@ void drawMap::vTesteMeioCampo(int _iLadoUtilizado, QPixmap &outMap)
     QPixmap *temp ;
     temp = &outMap;
     QPainter paint(temp);
+    paint.setRenderHint(QPainter::HighQualityAntialiasing);
 
     paint.translate(0,((vt2dTamanhoCampo.y()+ iOffsetCampo*2 - iEspessuraLinha) / fEscalaY ));
     paint.setOpacity(0.7);
@@ -763,6 +771,7 @@ void drawMap::vDesenhaMiraBola(QVector<QVector2D> _vt2dMiraBola, QVector2D _vt2d
     vConvertePontoRealParaImagem(_vt2dPosicaoBola);
 
     QPainter paint(temp);
+    paint.setRenderHint(QPainter::HighQualityAntialiasing);
 
     paint.translate(0,((vt2dTamanhoCampo.y()+ iOffsetCampo*2 - iEspessuraLinha) / fEscalaY ));
 
@@ -789,6 +798,7 @@ void drawMap::vMostrarFPS(int FPS, QPixmap &outmap)
     QPixmap *temp ;
     temp = &outmap;
     QPainter paint(temp);
+    paint.setRenderHint(QPainter::HighQualityAntialiasing);
 
     paint.translate(0,((vt2dTamanhoCampo.y()+ iOffsetCampo*2 - iEspessuraLinha) / fEscalaY ));
     QVector2D aux = QVector2D(-vt2dTamanhoCampo.x()/2,vt2dTamanhoCampo.y()/2-200);

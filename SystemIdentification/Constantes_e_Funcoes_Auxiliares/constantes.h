@@ -4,8 +4,8 @@
 #include <QMutex>
 #include <qmath.h>
 
-#define tempoAtualizacaoInterface  10 //ms
-#define tempoAmostragem 10
+#define tempoAtualizacaoInterface  20 //ms
+#define tempoAmostragem 32 //ms
 
 #define tempoAtualizacaoStep 2
 
