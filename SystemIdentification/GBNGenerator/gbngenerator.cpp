@@ -16,7 +16,7 @@ void GBNGenerator::startGBN(int samples, double _p)
 
 double GBNGenerator::dGetValue(double Amplitude)
 {
-    int outValue = 0;
+    int outValue = prevVal;
     double out = 0;
 
     //Generates a value between 0 and 1 with 6 decimal precision
@@ -24,20 +24,13 @@ double GBNGenerator::dGetValue(double Amplitude)
 
     if(randomValue < p)//Change value
     {
-        if(prevVal != 0)
-            outValue = -prevVal/qAbs(prevVal);
-        else
-            outValue = -Amplitude;
-    }
-    else
-    {
-        if(prevVal != 0)
-            outValue = prevVal/qAbs(prevVal);
+        if(qAbs(prevVal) > 0)
+            outValue = 0;
         else
             outValue = Amplitude;
     }
 
-    prevVal = out = outValue*Amplitude;
+    prevVal = out = outValue;
     count++;
 
     if(count >= nSamples)

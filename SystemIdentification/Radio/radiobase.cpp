@@ -59,7 +59,7 @@ ErrorCode RadioBase::readData(QByteArray &retPack)
     //{
         retPack.append(serial->readAll());
 
-        qDebug() << retPack.size();
+//        qDebug() << retPack.size();
    // }
 
     return (this->decodePacket(retPack));
@@ -264,9 +264,10 @@ void RadioBase::portConnections()
 
 }
 
-void RadioBase::setConfig(const ConfiguracaoRadio *pconfig)
+void RadioBase::setConfig(const ConfiguracaoRadio pconfig)
 {
-  memcpy(this->config, pconfig, sizeof(ConfiguracaoRadio));
+//  memcpy(this->config, pconfig, sizeof(ConfiguracaoRadio));
+  *config = pconfig;
 }
 
 QByteArray RadioBase::encodePacket(QByteArray &packet)

@@ -67,7 +67,7 @@ public:
     //Métodos utilizados na configuração da porta serial
     void portConnections();
     void closePort();//
-    void setConfig(const ConfiguracaoRadio *pconfig);//
+    void setConfig(const ConfiguracaoRadio pconfig);//
 
     QSerialPort *serial;//
     QTime *time;//

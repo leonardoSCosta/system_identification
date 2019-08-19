@@ -72,9 +72,11 @@ private:
     void vConfiguraInterface();
     void vConfiguraGrafico(QString _velocidade, QString _unidade, QCustomPlot *customPlot);
     void vAtualizaGraficos();
+    void vResetaGraficos();
     void vSalvar();
     void vAbrirArquivos(QString fileName, QFile &file);
     void vSalvarDados(QString dados, QFile &file);
+    void vPreencherParametros(QString path);
 
 private slots:
     void vAtualizaInterface();
@@ -135,10 +137,13 @@ private slots:
     void on_signalGBN_clicked(bool checked);
     //GBN
 
+    //Frequency response
+    void on_signalSine_clicked(bool checked);
+    //Frequency response
+
     void on_radCampoReal_clicked();
 
     void on_radGrSim_clicked();
-
 
 public:
     double dCurrentOutputX, dCurrentOutputY, dCurrentOutputW;//Stores the current output signal
@@ -148,22 +153,26 @@ private:
     PRBSGenerator *prbsGenX, *prbsGenY, *prbsGenW;
     GBNGenerator  *gbnGenX , *gbnGenY , *gbnGenW ;
 
-    QTimer *tmrTimerPRBS, *tmrTimerStep, *tmrTimerGBN, *tmrAtualizaRobo;
+    QTimer *tmrTimerPRBS, *tmrTimerStep, *tmrTimerGBN, *tmrTimerSine;
+    QTimer *tmrAtualizaRobo;
     QTimer *tmrAmostragem;
     QElapsedTimer tempoReal;
 
     QFile fileX, fileY, fileW;
     QString dadosX, dadosY, dadosW;
 
-    float fTStep;
+    float fTStep; //Stores the current step response time
+    double dTSine; //Stores the current sine wave time
 
     QVector2D decompoeVelocidadeRobo(QVector2D &tempVel, Atributos &_robot);
     int iCalculaQuadrante(double _angulo);
     double dGetStepValue(double amplitude);
+    double dGetSineValue(double amplitude);
 public slots:
     void vGetPRBSValue();
     void vGetStepValue();
     void vGetGBNValue();
+    void vGetSineValue();
     void vAtualizaRobo();
     void vAmostrar();
 };

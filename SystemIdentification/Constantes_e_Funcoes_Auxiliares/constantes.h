@@ -7,7 +7,8 @@
 #define tempoAtualizacaoInterface  20 //ms
 #define tempoAmostragem 32 //ms
 
-#define tempoAtualizacaoStep 2
+#define tempoAtualizacaoStep 2 //ms
+#define tempoAtualizacaoSeno 5 //ms
 
 //****************************************** Movimentacao ************************
 extern double dTempoAceleracaoPadrao; // 0.4s em aprox 400mm, definido empiricamente no lab 08/03/2018 - Leonardo Costa e Carlos Cadamuro
@@ -19,6 +20,7 @@ extern double dVelocidadeTestes;// 0 - 100
 extern int iTamanhoTracoRobo;
 extern int iVelocidadeDelta; // 0 - 100
 const double dVelocidadeMaximaRobo = 2.5; // m/s
+const double dRotacaoMaximoRobo = 6.25; // rad/s
 const int iTempoLoop = 50; //50ms
 //****************************************** Movimentacao ************************
 

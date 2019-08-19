@@ -9,8 +9,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>601</width>
-    <height>549</height>
+    <width>750</width>
+    <height>633</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -534,21 +534,84 @@
           <property name="spacing">
            <number>2</number>
           </property>
-          <item row="3" column="0">
-           <layout class="QHBoxLayout" name="layoutGraphs">
+          <item row="0" column="1">
+           <layout class="QHBoxLayout" name="horizontalLayout_9">
             <property name="spacing">
-             <number>0</number>
+             <number>5</number>
             </property>
             <item>
-             <widget class="QCustomPlot" name="qcpPlotX" native="true"/>
+             <widget class="QLabel" name="labelStatusImage">
+              <property name="maximumSize">
+               <size>
+                <width>25</width>
+                <height>25</height>
+               </size>
+              </property>
+              <property name="text">
+               <string/>
+              </property>
+              <property name="pixmap">
+               <pixmap resource="Figures/figures.qrc">:/Images/Leds/square_green.svg</pixmap>
+              </property>
+              <property name="scaledContents">
+               <bool>true</bool>
+              </property>
+             </widget>
             </item>
             <item>
-             <widget class="QCustomPlot" name="qcpPlotY" native="true"/>
-            </item>
-            <item>
-             <widget class="QCustomPlot" name="qcpPlotW" native="true"/>
+             <widget class="QLabel" name="labelStatusIdent">
+              <property name="maximumSize">
+               <size>
+                <width>370</width>
+                <height>25</height>
+               </size>
+              </property>
+              <property name="text">
+               <string>Status: </string>
+              </property>
+             </widget>
             </item>
            </layout>
+          </item>
+          <item row="1" column="0" rowspan="2">
+           <widget class="QLabel" name="fieldImage">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
+            <property name="minimumSize">
+             <size>
+              <width>200</width>
+              <height>200</height>
+             </size>
+            </property>
+            <property name="maximumSize">
+             <size>
+              <width>1200</width>
+              <height>600</height>
+             </size>
+            </property>
+            <property name="frameShape">
+             <enum>QFrame::StyledPanel</enum>
+            </property>
+            <property name="frameShadow">
+             <enum>QFrame::Raised</enum>
+            </property>
+            <property name="lineWidth">
+             <number>0</number>
+            </property>
+            <property name="midLineWidth">
+             <number>0</number>
+            </property>
+            <property name="text">
+             <string>Waiting for the first geometry packet</string>
+            </property>
+            <property name="alignment">
+             <set>Qt::AlignCenter</set>
+            </property>
+           </widget>
           </item>
           <item row="3" column="1">
            <widget class="QGroupBox" name="groupMatlab">
@@ -694,46 +757,6 @@
               </widget>
              </item>
             </layout>
-           </widget>
-          </item>
-          <item row="1" column="0" rowspan="2">
-           <widget class="QLabel" name="fieldImage">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="minimumSize">
-             <size>
-              <width>200</width>
-              <height>200</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>1200</width>
-              <height>600</height>
-             </size>
-            </property>
-            <property name="frameShape">
-             <enum>QFrame::StyledPanel</enum>
-            </property>
-            <property name="frameShadow">
-             <enum>QFrame::Raised</enum>
-            </property>
-            <property name="lineWidth">
-             <number>0</number>
-            </property>
-            <property name="midLineWidth">
-             <number>0</number>
-            </property>
-            <property name="text">
-             <string>Waiting for the first geometry packet</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignCenter</set>
-            </property>
            </widget>
           </item>
           <item row="0" column="0">
@@ -913,6 +936,22 @@
             </item>
            </layout>
           </item>
+          <item row="3" column="0">
+           <layout class="QHBoxLayout" name="layoutGraphs">
+            <property name="spacing">
+             <number>0</number>
+            </property>
+            <item>
+             <widget class="QCustomPlot" name="qcpPlotX" native="true"/>
+            </item>
+            <item>
+             <widget class="QCustomPlot" name="qcpPlotY" native="true"/>
+            </item>
+            <item>
+             <widget class="QCustomPlot" name="qcpPlotW" native="true"/>
+            </item>
+           </layout>
+          </item>
           <item row="1" column="1">
            <widget class="QToolBox" name="toolSignals">
             <property name="enabled">
@@ -932,7 +971,7 @@
             </property>
             <property name="maximumSize">
              <size>
-              <width>400</width>
+              <width>280</width>
               <height>600</height>
              </size>
             </property>
@@ -949,15 +988,15 @@
              <number>0</number>
             </property>
             <property name="tabSpacing">
-             <number>6</number>
+             <number>1</number>
             </property>
             <widget class="QWidget" name="pageSignals">
              <property name="geometry">
               <rect>
                <x>0</x>
                <y>0</y>
-               <width>172</width>
-               <height>77</height>
+               <width>260</width>
+               <height>108</height>
               </rect>
              </property>
              <attribute name="label">
@@ -1001,43 +1040,6 @@
                 </property>
                </widget>
               </item>
-              <item row="1" column="0">
-               <widget class="QRadioButton" name="signalStep">
-                <property name="text">
-                 <string>Step</string>
-                </property>
-               </widget>
-              </item>
-              <item row="2" column="0">
-               <widget class="QRadioButton" name="signalOther">
-                <property name="text">
-                 <string>Others</string>
-                </property>
-               </widget>
-              </item>
-              <item row="2" column="1">
-               <widget class="QPushButton" name="defineSignal">
-                <property name="sizePolicy">
-                 <sizepolicy hsizetype="Minimum" vsizetype="Minimum">
-                  <horstretch>0</horstretch>
-                  <verstretch>0</verstretch>
-                 </sizepolicy>
-                </property>
-                <property name="maximumSize">
-                 <size>
-                  <width>70</width>
-                  <height>25</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>Define</string>
-                </property>
-                <property name="icon">
-                 <iconset resource="Figures/figures.qrc">
-                  <normaloff>:/Images/configuracoes.png</normaloff>:/Images/configuracoes.png</iconset>
-                </property>
-               </widget>
-              </item>
               <item row="0" column="1">
                <widget class="QRadioButton" name="signalGBN">
                 <property name="statusTip">
@@ -1054,6 +1056,21 @@
                 </property>
                </widget>
               </item>
+              <item row="1" column="0">
+               <widget class="QRadioButton" name="signalStep">
+                <property name="text">
+                 <string>Step</string>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="1">
+               <widget class="QRadioButton" name="signalSine">
+                <property name="text">
+                 <string>Sine
+Wave</string>
+                </property>
+               </widget>
+              </item>
              </layout>
             </widget>
             <widget class="QWidget" name="pagePRBSParameters">
@@ -1061,62 +1078,27 @@
               <rect>
                <x>0</x>
                <y>0</y>
-               <width>196</width>
-               <height>153</height>
+               <width>260</width>
+               <height>167</height>
               </rect>
              </property>
              <attribute name="label">
               <string>PRBS Parameters</string>
              </attribute>
-             <layout class="QFormLayout" name="formLayout_3">
-              <property name="formAlignment">
-               <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
-              </property>
-              <property name="horizontalSpacing">
-               <number>2</number>
-              </property>
-              <property name="verticalSpacing">
-               <number>2</number>
-              </property>
-              <property name="leftMargin">
-               <number>1</number>
-              </property>
-              <property name="topMargin">
-               <number>1</number>
-              </property>
-              <property name="rightMargin">
-               <number>1</number>
-              </property>
-              <property name="bottomMargin">
-               <number>1</number>
-              </property>
-              <item row="0" column="0">
-               <widget class="QLabel" name="label_6">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>40</height>
-                 </size>
-                </property>
-                <property name="statusTip">
-                 <string>Maximum signal value.</string>
-                </property>
-                <property name="text">
-                 <string>Linear
-Amplitude</string>
-                </property>
-                <property name="scaledContents">
-                 <bool>false</bool>
-                </property>
-               </widget>
-              </item>
-              <item row="0" column="1">
+             <layout class="QVBoxLayout" name="verticalLayout_9">
+              <item>
                <widget class="QDoubleSpinBox" name="PRBSlinearAmplitudeBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignCenter</set>
+                </property>
+                <property name="prefix">
+                 <string>Amplitude = </string>
                 </property>
                 <property name="suffix">
                  <string> m/s</string>
@@ -1138,27 +1120,19 @@ Amplitude</string>
                 </property>
                </widget>
               </item>
-              <item row="1" column="0">
-               <widget class="QLabel" name="label_9">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>40</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>Angular
-Amplitude</string>
-                </property>
-               </widget>
-              </item>
-              <item row="1" column="1">
+              <item>
                <widget class="QDoubleSpinBox" name="PRBSangularAmplitudeBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignCenter</set>
+                </property>
+                <property name="prefix">
+                 <string>Amplitude = </string>
                 </property>
                 <property name="suffix">
                  <string> rad/s</string>
@@ -1180,35 +1154,19 @@ Amplitude</string>
                 </property>
                </widget>
               </item>
-              <item row="2" column="0">
-               <widget class="QLabel" name="label_7">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
-                </property>
-                <property name="statusTip">
-                 <string>It's the value which the signal will oscillate upon.</string>
-                </property>
-                <property name="text">
-                 <string>Linear Offset</string>
-                </property>
-                <property name="scaledContents">
-                 <bool>true</bool>
-                </property>
-               </widget>
-              </item>
-              <item row="2" column="1">
+              <item>
                <widget class="QDoubleSpinBox" name="PRBSbaseValueLinearBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
                 </property>
+                <property name="alignment">
+                 <set>Qt::AlignCenter</set>
+                </property>
                 <property name="prefix">
-                 <string/>
+                 <string>Offset = </string>
                 </property>
                 <property name="suffix">
                  <string> m/s</string>
@@ -1227,20 +1185,19 @@ Amplitude</string>
                 </property>
                </widget>
               </item>
-              <item row="3" column="0">
-               <widget class="QLabel" name="label_14">
-                <property name="text">
-                 <string>Angular Offset</string>
-                </property>
-               </widget>
-              </item>
-              <item row="3" column="1">
+              <item>
                <widget class="QDoubleSpinBox" name="PRBSbaseValueAngularBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignCenter</set>
+                </property>
+                <property name="prefix">
+                 <string>Offset = </string>
                 </property>
                 <property name="suffix">
                  <string> rad/s</string>
@@ -1256,35 +1213,22 @@ Amplitude</string>
                 </property>
                </widget>
               </item>
-              <item row="4" column="0">
-               <widget class="QLabel" name="label_8">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
-                </property>
-                <property name="statusTip">
-                 <string>It's the time which the signal maintains constant.</string>
-                </property>
-                <property name="text">
-                 <string>Switching time</string>
-                </property>
-               </widget>
-              </item>
-              <item row="4" column="1">
+              <item>
                <widget class="QSpinBox" name="PRBSswitchingTimeBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignCenter</set>
                 </property>
                 <property name="suffix">
                  <string> ms</string>
                 </property>
                 <property name="prefix">
-                 <string/>
+                 <string>Switching time = </string>
                 </property>
                 <property name="minimum">
                  <number>0</number>
@@ -1310,58 +1254,24 @@ Amplitude</string>
               <rect>
                <x>0</x>
                <y>0</y>
-               <width>174</width>
-               <height>192</height>
+               <width>246</width>
+               <height>211</height>
               </rect>
              </property>
              <attribute name="label">
               <string>Step Parameters</string>
              </attribute>
-             <layout class="QFormLayout" name="formLayout_5">
-              <property name="horizontalSpacing">
-               <number>2</number>
-              </property>
-              <property name="verticalSpacing">
-               <number>2</number>
-              </property>
-              <property name="leftMargin">
-               <number>1</number>
-              </property>
-              <property name="topMargin">
-               <number>1</number>
-              </property>
-              <property name="rightMargin">
-               <number>1</number>
-              </property>
-              <property name="bottomMargin">
-               <number>1</number>
-              </property>
-              <item row="0" column="0">
-               <widget class="QLabel" name="label_10">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>40</height>
-                 </size>
-                </property>
-                <property name="font">
-                 <font>
-                  <pointsize>11</pointsize>
-                 </font>
-                </property>
-                <property name="text">
-                 <string>Linear
-Amplitude</string>
-                </property>
-               </widget>
-              </item>
-              <item row="0" column="1">
+             <layout class="QVBoxLayout" name="verticalLayout_8">
+              <item>
                <widget class="QDoubleSpinBox" name="STEPlinearAmplitudeBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
+                </property>
+                <property name="prefix">
+                 <string>Amplitude = </string>
                 </property>
                 <property name="suffix">
                  <string> m/s</string>
@@ -1380,32 +1290,16 @@ Amplitude</string>
                 </property>
                </widget>
               </item>
-              <item row="1" column="0">
-               <widget class="QLabel" name="label_11">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>40</height>
-                 </size>
-                </property>
-                <property name="font">
-                 <font>
-                  <pointsize>11</pointsize>
-                 </font>
-                </property>
-                <property name="text">
-                 <string>Angular
-Amplitude</string>
-                </property>
-               </widget>
-              </item>
-              <item row="1" column="1">
+              <item>
                <widget class="QDoubleSpinBox" name="STEPangularAmplitudeBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
+                </property>
+                <property name="prefix">
+                 <string>Amplitude = </string>
                 </property>
                 <property name="suffix">
                  <string> rad/s</string>
@@ -1424,69 +1318,38 @@ Amplitude</string>
                 </property>
                </widget>
               </item>
-              <item row="2" column="0">
-               <widget class="QLabel" name="label_12">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
-                </property>
-                <property name="font">
-                 <font>
-                  <pointsize>11</pointsize>
-                 </font>
-                </property>
-                <property name="text">
-                 <string>Rise instant</string>
-                </property>
-               </widget>
-              </item>
-              <item row="2" column="1">
+              <item>
                <widget class="QSpinBox" name="STEPriseInstantBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
                 </property>
                 <property name="suffix">
                  <string> ms</string>
                 </property>
+                <property name="prefix">
+                 <string>Rise instant = </string>
+                </property>
                 <property name="maximum">
                  <number>1000</number>
                 </property>
                </widget>
               </item>
-              <item row="3" column="0">
-               <widget class="QLabel" name="label_13">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>40</height>
-                 </size>
-                </property>
-                <property name="font">
-                 <font>
-                  <pointsize>11</pointsize>
-                 </font>
-                </property>
-                <property name="text">
-                 <string>Maximum
-time</string>
-                </property>
-               </widget>
-              </item>
-              <item row="3" column="1">
+              <item>
                <widget class="QSpinBox" name="STEPmaximumTimeBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
                 </property>
                 <property name="suffix">
                  <string> s</string>
+                </property>
+                <property name="prefix">
+                 <string>Maximum time = </string>
                 </property>
                 <property name="minimum">
                  <number>1</number>
@@ -1496,98 +1359,119 @@ time</string>
                 </property>
                </widget>
               </item>
-              <item row="4" column="0">
-               <widget class="QLabel" name="labelTminX">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
+              <item>
+               <layout class="QHBoxLayout" name="horizontalLayout_2">
+                <property name="spacing">
+                 <number>0</number>
                 </property>
-                <property name="font">
-                 <font>
-                  <pointsize>11</pointsize>
-                 </font>
-                </property>
-                <property name="text">
-                 <string>Tmin X =</string>
-                </property>
-               </widget>
+                <item>
+                 <widget class="QLabel" name="labelTminX">
+                  <property name="maximumSize">
+                   <size>
+                    <width>60</width>
+                    <height>25</height>
+                   </size>
+                  </property>
+                  <property name="font">
+                   <font>
+                    <pointsize>11</pointsize>
+                   </font>
+                  </property>
+                  <property name="text">
+                   <string>Tmin X  =</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QLabel" name="labelTminXValue">
+                  <property name="maximumSize">
+                   <size>
+                    <width>60</width>
+                    <height>25</height>
+                   </size>
+                  </property>
+                  <property name="text">
+                   <string>0 ms</string>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
               </item>
-              <item row="5" column="0">
-               <widget class="QLabel" name="labelTminY">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
+              <item>
+               <layout class="QHBoxLayout" name="horizontalLayout_10">
+                <property name="spacing">
+                 <number>0</number>
                 </property>
-                <property name="font">
-                 <font>
-                  <pointsize>11</pointsize>
-                 </font>
-                </property>
-                <property name="text">
-                 <string>Tmin Y =</string>
-                </property>
-               </widget>
+                <item>
+                 <widget class="QLabel" name="labelTminY">
+                  <property name="maximumSize">
+                   <size>
+                    <width>60</width>
+                    <height>25</height>
+                   </size>
+                  </property>
+                  <property name="font">
+                   <font>
+                    <pointsize>11</pointsize>
+                   </font>
+                  </property>
+                  <property name="text">
+                   <string>Tmin Y  =</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QLabel" name="labelTminYValue">
+                  <property name="maximumSize">
+                   <size>
+                    <width>60</width>
+                    <height>25</height>
+                   </size>
+                  </property>
+                  <property name="text">
+                   <string>0 ms</string>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
               </item>
-              <item row="6" column="0">
-               <widget class="QLabel" name="labelTminW">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
+              <item>
+               <layout class="QHBoxLayout" name="horizontalLayout_11">
+                <property name="spacing">
+                 <number>0</number>
                 </property>
-                <property name="font">
-                 <font>
-                  <pointsize>11</pointsize>
-                 </font>
-                </property>
-                <property name="text">
-                 <string>Tmin W=</string>
-                </property>
-               </widget>
-              </item>
-              <item row="4" column="1">
-               <widget class="QLabel" name="labelTminXValue">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>0 ms</string>
-                </property>
-               </widget>
-              </item>
-              <item row="5" column="1">
-               <widget class="QLabel" name="labelTminYValue">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>0 ms</string>
-                </property>
-               </widget>
-              </item>
-              <item row="6" column="1">
-               <widget class="QLabel" name="labelTminWValue">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>0 ms</string>
-                </property>
-               </widget>
+                <item>
+                 <widget class="QLabel" name="labelTminW">
+                  <property name="maximumSize">
+                   <size>
+                    <width>60</width>
+                    <height>25</height>
+                   </size>
+                  </property>
+                  <property name="font">
+                   <font>
+                    <pointsize>11</pointsize>
+                   </font>
+                  </property>
+                  <property name="text">
+                   <string>Tmin W =</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QLabel" name="labelTminWValue">
+                  <property name="maximumSize">
+                   <size>
+                    <width>60</width>
+                    <height>25</height>
+                   </size>
+                  </property>
+                  <property name="text">
+                   <string>0 ms</string>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
               </item>
              </layout>
             </widget>
@@ -1596,127 +1480,27 @@ time</string>
               <rect>
                <x>0</x>
                <y>0</y>
-               <width>194</width>
-               <height>180</height>
+               <width>246</width>
+               <height>198</height>
               </rect>
              </property>
              <attribute name="label">
               <string>GBN Parameters</string>
              </attribute>
-             <layout class="QFormLayout" name="formLayout_6">
-              <property name="horizontalSpacing">
-               <number>2</number>
-              </property>
-              <property name="verticalSpacing">
-               <number>2</number>
-              </property>
-              <property name="leftMargin">
-               <number>1</number>
-              </property>
-              <property name="topMargin">
-               <number>1</number>
-              </property>
-              <property name="rightMargin">
-               <number>1</number>
-              </property>
-              <property name="bottomMargin">
-               <number>1</number>
-              </property>
-              <item row="0" column="0">
-               <widget class="QLabel" name="label_15">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>40</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>Linear
-Amplitude</string>
-                </property>
-                <property name="alignment">
-                 <set>Qt::AlignCenter</set>
-                </property>
-               </widget>
-              </item>
-              <item row="1" column="0">
-               <widget class="QLabel" name="label_16">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>40</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>Angular
-Amplitude</string>
-                </property>
-                <property name="alignment">
-                 <set>Qt::AlignCenter</set>
-                </property>
-               </widget>
-              </item>
-              <item row="2" column="0">
-               <widget class="QLabel" name="label_17">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>Linear Offset</string>
-                </property>
-                <property name="alignment">
-                 <set>Qt::AlignCenter</set>
-                </property>
-               </widget>
-              </item>
-              <item row="3" column="0">
-               <widget class="QLabel" name="label_18">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>Angular Offset</string>
-                </property>
-                <property name="alignment">
-                 <set>Qt::AlignCenter</set>
-                </property>
-               </widget>
-              </item>
-              <item row="4" column="0">
-               <widget class="QLabel" name="label_19">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>Probability</string>
-                </property>
-                <property name="scaledContents">
-                 <bool>false</bool>
-                </property>
-                <property name="alignment">
-                 <set>Qt::AlignCenter</set>
-                </property>
-               </widget>
-              </item>
-              <item row="0" column="1">
+             <layout class="QVBoxLayout" name="verticalLayout_3">
+              <item>
                <widget class="QDoubleSpinBox" name="GBNlinearAmplitudeBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
                 </property>
                 <property name="alignment">
                  <set>Qt::AlignCenter</set>
+                </property>
+                <property name="prefix">
+                 <string>Amplitude = </string>
                 </property>
                 <property name="suffix">
                  <string> m/s</string>
@@ -1733,18 +1517,24 @@ Amplitude</string>
                 <property name="singleStep">
                  <double>0.100000000000000</double>
                 </property>
+                <property name="value">
+                 <double>1.000000000000000</double>
+                </property>
                </widget>
               </item>
-              <item row="1" column="1">
+              <item>
                <widget class="QDoubleSpinBox" name="GBNangularAmplitudeBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
                 </property>
                 <property name="alignment">
                  <set>Qt::AlignCenter</set>
+                </property>
+                <property name="prefix">
+                 <string>Amplitude = </string>
                 </property>
                 <property name="suffix">
                  <string> rad/s</string>
@@ -1761,18 +1551,24 @@ Amplitude</string>
                 <property name="singleStep">
                  <double>0.100000000000000</double>
                 </property>
+                <property name="value">
+                 <double>10.000000000000000</double>
+                </property>
                </widget>
               </item>
-              <item row="2" column="1">
+              <item>
                <widget class="QDoubleSpinBox" name="GBNlinearBaseValueBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
                 </property>
                 <property name="alignment">
                  <set>Qt::AlignCenter</set>
+                </property>
+                <property name="prefix">
+                 <string>Offset = </string>
                 </property>
                 <property name="suffix">
                  <string> m/s</string>
@@ -1791,16 +1587,19 @@ Amplitude</string>
                 </property>
                </widget>
               </item>
-              <item row="3" column="1">
+              <item>
                <widget class="QDoubleSpinBox" name="GBNangularBaseValueBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
                 </property>
                 <property name="alignment">
                  <set>Qt::AlignCenter</set>
+                </property>
+                <property name="prefix">
+                 <string>Offset = </string>
                 </property>
                 <property name="suffix">
                  <string> rad/s</string>
@@ -1819,16 +1618,19 @@ Amplitude</string>
                 </property>
                </widget>
               </item>
-              <item row="4" column="1">
+              <item>
                <widget class="QDoubleSpinBox" name="GBNprobabilityBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
                 </property>
                 <property name="alignment">
                  <set>Qt::AlignCenter</set>
+                </property>
+                <property name="prefix">
+                 <string>Probability = </string>
                 </property>
                 <property name="decimals">
                  <number>3</number>
@@ -1844,27 +1646,11 @@ Amplitude</string>
                 </property>
                </widget>
               </item>
-              <item row="5" column="0">
-               <widget class="QLabel" name="label_20">
-                <property name="maximumSize">
-                 <size>
-                  <width>100</width>
-                  <height>25</height>
-                 </size>
-                </property>
-                <property name="text">
-                 <string>Switching time</string>
-                </property>
-                <property name="alignment">
-                 <set>Qt::AlignCenter</set>
-                </property>
-               </widget>
-              </item>
-              <item row="5" column="1">
+              <item>
                <widget class="QSpinBox" name="GBNSwitchingTimeBox">
                 <property name="maximumSize">
                  <size>
-                  <width>90</width>
+                  <width>200</width>
                   <height>25</height>
                  </size>
                 </property>
@@ -1883,6 +1669,9 @@ Amplitude</string>
                 <property name="suffix">
                  <string> ms</string>
                 </property>
+                <property name="prefix">
+                 <string>Switching time = </string>
+                </property>
                 <property name="maximum">
                  <number>500</number>
                 </property>
@@ -1893,46 +1682,109 @@ Amplitude</string>
               </item>
              </layout>
             </widget>
+            <widget class="QWidget" name="pageSineWaveParameters">
+             <property name="geometry">
+              <rect>
+               <x>0</x>
+               <y>0</y>
+               <width>260</width>
+               <height>108</height>
+              </rect>
+             </property>
+             <attribute name="label">
+              <string>Sine Wave Parameters</string>
+             </attribute>
+             <layout class="QVBoxLayout" name="verticalLayout_10">
+              <item>
+               <widget class="QDoubleSpinBox" name="SineLinearAmplitudeBox">
+                <property name="maximumSize">
+                 <size>
+                  <width>190</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <property name="prefix">
+                 <string>Amplitude = </string>
+                </property>
+                <property name="suffix">
+                 <string> m/s</string>
+                </property>
+                <property name="decimals">
+                 <number>1</number>
+                </property>
+                <property name="minimum">
+                 <double>-100.000000000000000</double>
+                </property>
+                <property name="maximum">
+                 <double>100.000000000000000</double>
+                </property>
+                <property name="singleStep">
+                 <double>0.100000000000000</double>
+                </property>
+                <property name="value">
+                 <double>1.000000000000000</double>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QDoubleSpinBox" name="SineAngularAmplitudeBox">
+                <property name="maximumSize">
+                 <size>
+                  <width>190</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <property name="prefix">
+                 <string>Amplitude = </string>
+                </property>
+                <property name="suffix">
+                 <string> rad/s</string>
+                </property>
+                <property name="decimals">
+                 <number>1</number>
+                </property>
+                <property name="minimum">
+                 <double>-100.000000000000000</double>
+                </property>
+                <property name="singleStep">
+                 <double>0.100000000000000</double>
+                </property>
+                <property name="value">
+                 <double>10.000000000000000</double>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QDoubleSpinBox" name="SineAngularFrequency">
+                <property name="maximumSize">
+                 <size>
+                  <width>195</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <property name="prefix">
+                 <string>Ang. Freq. = </string>
+                </property>
+                <property name="suffix">
+                 <string> rad/s</string>
+                </property>
+                <property name="decimals">
+                 <number>1</number>
+                </property>
+                <property name="minimum">
+                 <double>1.000000000000000</double>
+                </property>
+                <property name="maximum">
+                 <double>1000.000000000000000</double>
+                </property>
+                <property name="value">
+                 <double>1.000000000000000</double>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
            </widget>
-          </item>
-          <item row="0" column="1">
-           <layout class="QHBoxLayout" name="horizontalLayout_9">
-            <property name="spacing">
-             <number>5</number>
-            </property>
-            <item>
-             <widget class="QLabel" name="labelStatusImage">
-              <property name="maximumSize">
-               <size>
-                <width>25</width>
-                <height>25</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-              <property name="pixmap">
-               <pixmap resource="Figures/figures.qrc">:/Images/Leds/square_green.svg</pixmap>
-              </property>
-              <property name="scaledContents">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLabel" name="labelStatusIdent">
-              <property name="maximumSize">
-               <size>
-                <width>370</width>
-                <height>25</height>
-               </size>
-              </property>
-              <property name="text">
-               <string>Status: </string>
-              </property>
-             </widget>
-            </item>
-           </layout>
           </item>
          </layout>
         </widget>
@@ -2188,7 +2040,7 @@ Amplitude</string>
                <item>
                 <widget class="QLineEdit" name="visionPort">
                  <property name="text">
-                  <string>10006</string>
+                  <string>10020</string>
                  </property>
                  <property name="alignment">
                   <set>Qt::AlignCenter</set>
@@ -2278,7 +2130,7 @@ Amplitude</string>
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>601</width>
+     <width>750</width>
      <height>22</height>
     </rect>
    </property>

@@ -41,6 +41,10 @@ systemidentification::systemidentification(QWidget *parent) :
     tmrTimerStep = new QTimer(this);
     connect(tmrTimerStep, &QTimer::timeout, this, &systemidentification::vGetStepValue);
 
+    //Frequency response Setup
+    tmrTimerSine = new QTimer(this);
+    connect(tmrTimerSine, &QTimer::timeout, this, &systemidentification::vGetSineValue);
+
     tmrAtualizaRobo = new QTimer(this);
     connect(tmrAtualizaRobo, &QTimer::timeout, this, &systemidentification::vAtualizaRobo);
 
@@ -380,17 +384,12 @@ void systemidentification::vAtualizaCampo()
                 {
                     dist += futbolEnvironment->vtBufferPosRobosAliadosVisao[i].at(n).distanceToPoint(futbolEnvironment->vtBufferPosRobosAliadosVisao[i].at(n+1));
                 }
-                dist = (dist/((iTamanhoBufferRobo-1)*1e3))/(1/dFPS);
+                atbRoboAliado.dVelocidade  = dist/(iTamanhoBufferRobo-1) * dFPS * 1e-3;
 
-//                if(qAbs(dist - atbRoboAliado.dVelocidade) > 0.1)
-//                {
-                    atbRoboAliado.dVelocidade = dist;//(clsAuxiliar::fCalculaDistancia(atbRobo.vt2dPosicaoAtual*1e-3, atbRobo.vt2dPosicaoAnterior*1e-3)) * (1/dDeltaTKalman);
-
-                    atbRoboAliado.vt2dVelocidade = (atbRoboAliado.vt2dPosicaoAtual - atbRoboAliado.vt2dPosicaoAnterior);/*(atbRoboAliado.vt2dPosicaoAtual - atbRoboAliado.vt2dPosicaoAnterior)*1e-3f*dFPS;*/
-                    atbRoboAliado.vt2dVelocidade.normalize();
-                    atbRoboAliado.vt2dVelocidade *= atbRoboAliado.dVelocidade;
-                    atbRoboAliado.vt2dVelocidade = decompoeVelocidadeRobo(atbRoboAliado.vt2dVelocidade, atbRoboAliado);
-//                }
+                atbRoboAliado.vt2dVelocidade = atbRoboAliado.vt2dPosicaoAtual - atbRoboAliado.vt2dPosicaoAnterior;
+                atbRoboAliado.vt2dVelocidade.normalize();
+                atbRoboAliado.vt2dVelocidade *= atbRoboAliado.dVelocidade;
+                atbRoboAliado.vt2dVelocidade = decompoeVelocidadeRobo(atbRoboAliado.vt2dVelocidade, atbRoboAliado);
 
                 futbolEnvironment->rbtRoboAliado[i]->vSetaRobo(atbRoboAliado);
             }
@@ -477,21 +476,27 @@ void systemidentification::vDetectaRobo(SSL_DetectionFrame frameDeteccao)
     {
         atbAtributosRobo = futbolEnvironment->rbtRoboAliado[n]->atbRetornaRobo();
 
-
-        if(frameDeteccao.frame_number() > (atbAtributosRobo.iCameraFrame[atbAtributosRobo.iCameraRobo] + iFramesParaSairDaVisao))
+        //So compara se o frame atual é da camera que viu o robo por ultimo
+        if(frameDeteccao.camera_id() == atbAtributosRobo.iCameraRobo)
         {
-            atbAtributosRobo.bEmCampo = false;
-            atbAtributosRobo.jogadaAtual = Nenhuma;
-            futbolEnvironment->rbtRoboAliado[n]->vSetaRobo(atbAtributosRobo);
-            futbolEnvironment->vSetaRobosEmCampo(0);
+            if(frameDeteccao.frame_number() > (atbAtributosRobo.iCameraFrame[atbAtributosRobo.iCameraRobo] + iFramesParaSairDaVisao))
+            {
+                atbAtributosRobo.bEmCampo = false;
+                atbAtributosRobo.jogadaAtual = Nenhuma;
+                futbolEnvironment->rbtRoboAliado[n]->vSetaRobo(atbAtributosRobo);
+                futbolEnvironment->vSetaRobosEmCampo(0);
+            }
         }
 
         atbAtributosRobo = futbolEnvironment->rbtRoboAdversario[n]->atbRetornaRobo();
 
-        if(frameDeteccao.frame_number() > (atbAtributosRobo.iCameraFrame[atbAtributosRobo.iCameraRobo] + iFramesParaSairDaVisao))
+        if(frameDeteccao.camera_id() == atbAtributosRobo.iCameraRobo)
         {
-            atbAtributosRobo.bEmCampo = false;
-            futbolEnvironment->rbtRoboAdversario[n]->vSetaRobo(atbAtributosRobo);
+            if(frameDeteccao.frame_number() > (atbAtributosRobo.iCameraFrame[atbAtributosRobo.iCameraRobo] + iFramesParaSairDaVisao))
+            {
+                atbAtributosRobo.bEmCampo = false;
+                futbolEnvironment->rbtRoboAdversario[n]->vSetaRobo(atbAtributosRobo);
+            }
         }
     }
 }
@@ -532,7 +537,6 @@ void systemidentification::vAtualizaAliado(SSL_DetectionFrame frameDeteccao, Tim
 
 
         futbolEnvironment->vSetaRobosEmCampo(futbolEnvironment->iPegaRobosEmCampo()+1);
-        atbAtributosRobo.dVelocidadeAngular = (roboAliado.orientation() - atbAtributosRobo.rotation)*dFPS;
 
         //Usar angulo de -inf a +inf
         float anguloVisao = roboAliado.orientation(), anguloAtualReduzido = atbAtributosRobo.rotation;
@@ -564,6 +568,8 @@ void systemidentification::vAtualizaAliado(SSL_DetectionFrame frameDeteccao, Tim
             anguloIncremento *= -1;
         else if(clsAuxiliar::iCalculaQuadrante360(anguloVisao) == 1 && clsAuxiliar::iCalculaQuadrante360(anguloAtualReduzido) == 4)
             anguloIncremento *= -1;
+
+        atbAtributosRobo.dVelocidadeAngular = anguloIncremento*dFPS;
 
         atbAtributosRobo.rotation += anguloIncremento;
 
@@ -731,7 +737,7 @@ void systemidentification::vProcessaVisao()
 
 void systemidentification::vConectarSerialPort(const ConfiguracaoRadio &ConfiguracoesRadio)
 {
-    rdRadio->setConfig(&ConfiguracoesRadio);
+    rdRadio->setConfig(ConfiguracoesRadio);
 
     if(ConfiguracoesRadio.bConectar == true)
     {
@@ -939,24 +945,33 @@ void systemidentification::vAtualizaGraficos()
 {
     QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
 
+    double outX = dCurrentOutputX, outY = dCurrentOutputY, outW = dCurrentOutputW;
+
+    if(ui->radCampoReal->isChecked())
+    {
+        outX *= dVelocidadeMaximaRobo/100;
+        outY *= dVelocidadeMaximaRobo/100;
+        outW *= dRotacaoMaximoRobo/100;
+    }
+
     if((ui->signalPRBS->isChecked() || ui->signalGBN->isChecked()) && tmrAmostragem->isActive())
     {
         double tempo = tempoReal.nsecsElapsed()/1e9;
 
-        ui->qcpPlotX->graph(0)->addData(tempo, dCurrentOutputX);
+        ui->qcpPlotX->graph(0)->addData(tempo, outX);
         ui->qcpPlotX->graph(1)->addData(tempo, velRobo.x());
 
-        ui->qcpPlotY->graph(0)->addData(tempo, dCurrentOutputY);
+        ui->qcpPlotY->graph(0)->addData(tempo, outY);
         ui->qcpPlotY->graph(1)->addData(tempo, velRobo.y());
 
-        ui->qcpPlotW->graph(0)->addData(tempo, dCurrentOutputW);
+        ui->qcpPlotW->graph(0)->addData(tempo, outW);
         ui->qcpPlotW->graph(1)->addData(tempo, velRobo.z());
     }
     else if(ui->signalStep->isChecked() && tmrAmostragem->isActive())
     {
         if(outCurrentOutput == X)
         {
-            ui->qcpPlotX->graph(0)->addData(fTStep, dCurrentOutputX);
+            ui->qcpPlotX->graph(0)->addData(fTStep, outX);
             ui->qcpPlotX->graph(1)->addData(fTStep, velRobo.x());
 
             if(velRobo.x()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminXValue->text() == "0 ms")
@@ -966,7 +981,7 @@ void systemidentification::vAtualizaGraficos()
         }
         else if(outCurrentOutput == Y)
         {
-            ui->qcpPlotY->graph(0)->addData(fTStep, dCurrentOutputY);
+            ui->qcpPlotY->graph(0)->addData(fTStep, outY);
             ui->qcpPlotY->graph(1)->addData(fTStep, velRobo.y());
 
             if(velRobo.y()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminYValue->text() == "0 ms")
@@ -976,13 +991,31 @@ void systemidentification::vAtualizaGraficos()
         }
         else if(outCurrentOutput == W)
         {
-            ui->qcpPlotW->graph(0)->addData(fTStep, dCurrentOutputW);
+            ui->qcpPlotW->graph(0)->addData(fTStep, outW);
             ui->qcpPlotW->graph(1)->addData(fTStep, velRobo.z());
 
             if(velRobo.z()/(0.632*ui->STEPangularAmplitudeBox->value()) >= 1 && ui->labelTminWValue->text() == "0 ms")
             {
                 ui->labelTminWValue->setText( QString::number(fTStep*1e3-ui->STEPriseInstantBox->value()) + " ms");
             }
+        }
+    }
+    else if(ui->signalSine->isChecked() && tmrAmostragem->isActive())
+    {
+        if(outCurrentOutput == X)
+        {
+            ui->qcpPlotX->graph(0)->addData(dTSine, outX);
+            ui->qcpPlotX->graph(1)->addData(dTSine, velRobo.x());
+        }
+        else if(outCurrentOutput == Y)
+        {
+            ui->qcpPlotY->graph(0)->addData(dTSine, outY);
+            ui->qcpPlotY->graph(1)->addData(dTSine, velRobo.y());
+        }
+        else if(outCurrentOutput == W)
+        {
+            ui->qcpPlotW->graph(0)->addData(dTSine, outW);
+            ui->qcpPlotW->graph(1)->addData(dTSine, velRobo.z());
         }
     }
 
@@ -993,6 +1026,22 @@ void systemidentification::vAtualizaGraficos()
     ui->qcpPlotX->replot();
     ui->qcpPlotY->replot();
     ui->qcpPlotW->replot();
+}
+
+void systemidentification::vResetaGraficos()
+{
+    // Reset data
+    QVector<double> auxData;
+    auxData.clear();
+
+    ui->qcpPlotX->graph(0)->setData(auxData, auxData);
+    ui->qcpPlotX->graph(1)->setData(auxData, auxData);
+
+    ui->qcpPlotY->graph(0)->setData(auxData, auxData);
+    ui->qcpPlotY->graph(1)->setData(auxData, auxData);
+
+    ui->qcpPlotW->graph(0)->setData(auxData, auxData);
+    ui->qcpPlotW->graph(1)->setData(auxData, auxData);
 }
 
 void systemidentification::vSalvar()
@@ -1042,6 +1091,55 @@ void systemidentification::vSalvarDados(QString dados, QFile &file)
     }
 }
 
+void systemidentification::vPreencherParametros(QString path)
+{
+    QFile fileParameters;
+
+    QString parametros = "", signal = "None", linAmp = "", angAmp = "", extraParam = "", linUni = " m/s", angUni = " rad/s";
+
+    ui->radCampoReal->isChecked() ? linUni = angUni = " %" : linUni;
+
+    if(ui->signalPRBS->isChecked())
+    {
+        signal = "PRBS";
+        linAmp = QString::number(ui->PRBSlinearAmplitudeBox->value());
+        angAmp = QString::number(ui->PRBSangularAmplitudeBox->value());
+        extraParam = "Switching time: "    + QString::number(ui->PRBSswitchingTimeBox->value())  + " ms" + "\n" +
+                     "Linear Offset: "  + QString::number(ui->PRBSbaseValueLinearBox->value())   + linUni + "\n" +
+                     "Angular Offset: " + QString::number(ui->PRBSbaseValueAngularBox->value())  + angUni + "\n" ;
+    }
+    else if(ui->signalGBN->isChecked())
+    {
+        signal = "GBN";
+        linAmp = QString::number(ui->GBNlinearAmplitudeBox->value());
+        angAmp = QString::number(ui->GBNangularAmplitudeBox->value());
+        extraParam = "Probability: "    + QString::number(ui->GBNprobabilityBox->value())      + "\n" +
+                     "Linear Offset: "  + QString::number(ui->GBNlinearBaseValueBox->value())  + linUni + "\n" +
+                     "Angular Offset: " + QString::number(ui->GBNangularBaseValueBox->value()) + angUni + "\n" ;
+    }
+    else if(ui->signalStep->isChecked())
+    {
+        signal = "Step";
+        linAmp = QString::number(ui->STEPlinearAmplitudeBox->value());
+        angAmp = QString::number(ui->STEPangularAmplitudeBox->value());
+    }
+    else if(ui->signalSine->isChecked())
+    {
+        signal = "Sine";
+        linAmp = QString::number(ui->SineLinearAmplitudeBox->value());
+        angAmp = QString::number(ui->SineAngularAmplitudeBox->value());
+        extraParam = "Angular Frequency: " + QString::number(ui->SineAngularFrequency->value()) + " rad/s";
+    }
+
+    parametros = "Signal Type: "       + signal + "\n" +
+                 "Linear Amplitude: "  + linAmp + linUni + "\n" +
+                 "Angular Amplitude: " + angAmp + angUni + "\n" +
+                 extraParam;
+
+    vAbrirArquivos(path + "DataParameters.txt", fileParameters);
+    vSalvarDados(parametros, fileParameters);
+}
+
 void systemidentification::on_startButton_clicked()
 {
     ui->saveButton->setEnabled(false);
@@ -1049,18 +1147,7 @@ void systemidentification::on_startButton_clicked()
     dadosX = dadosY = "Time(s);Vsent(m/s);VMeasured(m/s);PosX(m);PosY(m)\n";
     dadosW = "Time(s);Vsent(rad/s);VMeasured(rad/s);Rotation(rad)\n";
 
-    // Reset data
-    QVector<double> auxData;
-    auxData.clear();
-
-    ui->qcpPlotX->graph(0)->setData(auxData, auxData);
-    ui->qcpPlotX->graph(1)->setData(auxData, auxData);
-
-    ui->qcpPlotY->graph(0)->setData(auxData, auxData);
-    ui->qcpPlotY->graph(1)->setData(auxData, auxData);
-
-    ui->qcpPlotW->graph(0)->setData(auxData, auxData);
-    ui->qcpPlotW->graph(1)->setData(auxData, auxData);
+    vResetaGraficos();
 
     tmrAmostragem->start(tempoAmostragem);
     tempoReal.restart();
@@ -1119,6 +1206,18 @@ void systemidentification::on_startButton_clicked()
         tmrAtualizaRobo->start(15);
         ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Running");
     }
+    else if(ui->signalSine->isChecked())
+    {
+        ui->pageSineWaveParameters->setEnabled(false);
+
+        outCurrentOutput = X;
+        contadorLedInterface = 0;
+
+        dTSine = 0;
+        tmrTimerSine->start(tempoAtualizacaoSeno);
+        tmrAtualizaRobo->start(15);
+        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Running");
+    }
 }
 
 void systemidentification::vGetPRBSValue()
@@ -1138,7 +1237,7 @@ void systemidentification::vGetPRBSValue()
         dCurrentOutputX = 0;
         dCurrentOutputY = 0;
         dCurrentOutputW = 0;
-        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
+        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished PRBS Response");
         ui->pagePRBSParameters->setEnabled(true);
         ui->saveButton->setEnabled(true);
 
@@ -1197,7 +1296,7 @@ void systemidentification::vGetStepValue()
             dCurrentOutputX = 0;
             dCurrentOutputY = 0;
             dCurrentOutputW = 0;
-            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
+            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished Step Response");
             ui->pageStepParameter->setEnabled(true);
             ui->saveButton->setEnabled(true);
             fTStep = 0;
@@ -1230,11 +1329,81 @@ void systemidentification::vGetGBNValue()
         dCurrentOutputX = 0;
         dCurrentOutputY = 0;
         dCurrentOutputW = 0;
-        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished");
+        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished GBN Response");
         ui->pageGBNParameters->setEnabled(true);
         ui->saveButton->setEnabled(true);
 
         vSalvar();
+    }
+}
+
+void systemidentification::vGetSineValue()
+{
+    double linearAmp = ui->SineLinearAmplitudeBox->value();
+    double angularAmp = ui->SineAngularAmplitudeBox->value();
+
+    dTSine += tempoAtualizacaoSeno/1e3;
+
+    switch (outCurrentOutput)
+    {
+    case X:
+    {
+        dCurrentOutputX = dGetSineValue(linearAmp);
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputX <= -900)
+        {
+            outCurrentOutput = Y;
+            dTSine = 0;
+            tempoReal.restart();
+        }
+    }break;
+
+    case Y:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = dGetSineValue(linearAmp);
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputY <= -900)
+        {
+            outCurrentOutput = W;
+            dTSine = 0;
+            tempoReal.restart();
+        }
+    }break;
+
+    case W:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = dGetSineValue(angularAmp);
+
+        if(dCurrentOutputW <= -900)
+        {
+            outCurrentOutput = None;
+
+            tmrAtualizaRobo->stop();
+            tmrTimerSine->stop();
+
+            dCurrentOutputX = 0;
+            dCurrentOutputY = 0;
+            dCurrentOutputW = 0;
+
+            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished Sine Wave Response");
+            ui->pageSineWaveParameters->setEnabled(true);
+            ui->saveButton->setEnabled(true);
+            dTSine = 0;
+
+            vSalvar();
+        }
+    }break;
+
+    default://None
+    {
+    }
+        break;
     }
 }
 
@@ -1276,14 +1445,36 @@ void systemidentification::vAmostrar()
 
     float tempo = tempoReal.nsecsElapsed()/1e9;
 
-    dadosX  += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + ";" +
-            QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+    if(ui->signalGBN->isChecked() || ui->signalPRBS->isChecked())
+    {
+        dadosX  += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + ";" +
+                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
 
-    dadosY  += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + ";" +
-            QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+        dadosY  += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + ";" +
+                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
 
-    dadosW  += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + ";" +
-            QString::number(anguloRobo) + "\n";
+        dadosW  += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + ";" +
+                QString::number(anguloRobo) + "\n";
+    }
+    else if(ui->signalSine->isChecked() || ui->signalStep->isChecked())
+    {
+        if(outCurrentOutput == X)
+        {
+            dadosX  += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + ";" +
+                    QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+        }
+        else if(outCurrentOutput == Y)
+        {
+            dadosY  += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + ";" +
+                    QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+        }
+        else if(outCurrentOutput == W)
+        {
+            dadosW  += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + ";" +
+                    QString::number(anguloRobo) + "\n";
+        }
+    }
+
 }
 
 void systemidentification::on_stopButton_clicked()
@@ -1314,130 +1505,28 @@ void systemidentification::on_stopButton_clicked()
     {
         ui->pageGBNParameters->setEnabled(true);
     }
+    else if(ui->signalSine->isChecked())
+    {
+        ui->pageSineWaveParameters->setEnabled(true);
+    }
 }
 
 QVector2D systemidentification::decompoeVelocidadeRobo(QVector2D &tempVel, Atributos &_robot)
 {
-    // V-> = r^ * |V|
+    float anguloRobo = _robot.rotation;
 
-    float beta, phi = 0.0, rho = 0.0, alfa;
-    float teta =  _robot.rotation;
+    float anguloY = 0.0, anguloX = 0.0;
     float _vMax = tempVel.length();//sqrt(pow(tempVel.x(),2) + pow(tempVel.y(),2));
 
-    beta = qAtan(qAbs(tempVel.y())/ qAbs(tempVel.x()));
+    QVector2D vetorXRobo, vetorYRobo(qCos(anguloRobo), qSin(anguloRobo));
 
-    if(tempVel.x() > 0 && tempVel.y() > 0);//Primeiro quadrante
+    vetorXRobo = clsAuxiliar::vt2dRotaciona(_robot.vt2dPosicaoAtual, vetorYRobo+_robot.vt2dPosicaoAtual, -90) - _robot.vt2dPosicaoAtual;
 
-    else if(tempVel.x() < 0 && tempVel.y() > 0)//Segundo quadrante
-        beta = M_PI - beta;
+    anguloX = clsAuxiliar::fAnguloVetor1Vetor2(vetorXRobo, tempVel)*M_PI/180;
+    anguloY = clsAuxiliar::fAnguloVetor1Vetor2(vetorYRobo, tempVel)*M_PI/180;
 
-    else if(tempVel.x() < 0 && tempVel.y() < 0)//Terceiro quadrante
-        beta = -M_PI + beta ;
-
-    else if(tempVel.x() > 0 && tempVel.y() < 0)//Quarto quadrante
-        beta = -1*beta;
-
-    if(qCeil(beta / M_PI/2.0f) == 1/*qAbs(beta) >= PI/2.0f * 1.1 || qAbs(beta) <= PI/2.0f * 1.1*/)
-    {
-        if(tempVel.y() < 0)beta = -1*beta;
-    }
-
-    else if(beta == 0)
-    {
-        if(tempVel.x() < 0)beta = M_PI;
-    }
-
-    switch (iCalculaQuadrante(teta)) {
-    case 1:
-    {
-        alfa = teta - M_PI/2.0f;
-
-        if(/*phi > 0 && rho*/beta >= 0 /*|| phi < 0 && rho < 0*/)
-        {
-            phi = qMax(teta,beta) - qMin(teta,beta);//angulo da velocidade com o eixo Y do robô
-
-            rho = qAbs(alfa) + qAbs(beta);//qMax(PI/2.0f, phi) - qMin(PI/2.0f, phi);
-            if(rho > M_PI) rho = 2*M_PI - rho;
-        }
-        else if(beta < 0)
-        {
-            phi = qAbs(teta) + qAbs(beta);//angulo da velocidade com o eixo Y do robô
-            if(phi > M_PI) phi = 2*M_PI - phi;
-
-            rho = qMax(beta,alfa) - qMin(beta,alfa);
-
-        }
-    }
-        break;
-
-    case 2:
-    {
-        alfa = teta - M_PI/2.0f;
-
-        if(beta >= 0)
-        {
-            phi = qMax(teta, beta) - qMin(teta, beta);//angulo da velocidade com o eixo Y do robô
-            rho = qMax(alfa, beta) - qMin(alfa, beta);
-        }
-        else if(beta < 0)
-        {
-            phi = qAbs(teta) + qAbs(beta);//angulo da velocidade com o eixo Y do robô
-            if(phi > M_PI) phi = 2*M_PI - phi;
-
-            rho = qAbs(beta) + qAbs(alfa);
-            if(rho > M_PI) rho = 2*M_PI - rho;
-        }
-    }
-        break;
-
-    case 3:
-    {
-        alfa = 2*M_PI - qAbs(teta) - M_PI/2.0f;
-
-        if(beta >= 0)
-        {
-            phi = qAbs(beta) + qAbs(teta);
-            if(phi > M_PI) phi = 2*M_PI - phi;
-
-            rho = qMax(alfa, beta) - qMin(alfa, beta);
-        }
-        else if(beta < 0)
-        {
-            phi = qMax(teta, beta) - qMin(teta, beta);
-            rho = qAbs(alfa) + qAbs(beta);
-            if(rho > M_PI) rho = 2*M_PI - rho;
-        }
-    }
-
-        break;
-
-    case 4:
-    {
-        alfa = M_PI/2.0f + qAbs(teta);
-
-        if(beta >= 0)
-        {
-            phi = qAbs(beta) + qAbs(teta);
-            if(phi > M_PI) phi = 2*M_PI - phi;
-
-            rho = qAbs(beta) + qAbs(alfa);
-            if(rho > M_PI) rho = 2*M_PI - rho;
-        }
-        else if(beta < 0)
-        {
-            phi = qAbs(qMax(beta, teta)) - qAbs(qMin(beta, teta));
-            rho = qAbs(qMax(beta, alfa)) - qAbs(qMin(beta, alfa));
-        }
-    }
-
-        break;
-
-    default:
-        break;
-    }
-
-    tempVel.setX(_vMax * qCos(rho));//Rho é o angulo do vetor velocidade com o eixo X do robô
-    tempVel.setY(_vMax * qCos(phi));//Phi é o angulo do vetor velocidade com o eixo Y do robô
+    tempVel.setX(_vMax * qCos(anguloX));//Rho é o angulo do vetor velocidade com o eixo X do robô
+    tempVel.setY(_vMax * qCos(anguloY));//Phi é o angulo do vetor velocidade com o eixo Y do robô
 
     return tempVel;
 }
@@ -1478,6 +1567,22 @@ double systemidentification::dGetStepValue(double amplitude)
     return out;
 }
 
+double systemidentification::dGetSineValue(double amplitude)
+{
+    double out = 0;
+    double freq = ui->SineAngularFrequency->value(); //Angular frequency of the sine wave [rad/s]
+
+    if(dTSine < 15)// Only acquire 15s of data per axis
+    {
+        out = amplitude * qSin(freq*dTSine);
+    }
+    else
+    {
+        out = -950;
+    }
+    return out;
+}
+
 
 void systemidentification::on_signalPRBS_clicked(bool checked)
 {
@@ -1486,6 +1591,7 @@ void systemidentification::on_signalPRBS_clicked(bool checked)
         ui->toolSignals->setItemEnabled(1, true);
         ui->toolSignals->setItemEnabled(2, false);
         ui->toolSignals->setItemEnabled(3, false);
+        ui->toolSignals->setItemEnabled(4, false);
     }
 }
 
@@ -1496,6 +1602,7 @@ void systemidentification::on_signalStep_clicked(bool checked)
         ui->toolSignals->setItemEnabled(1, false);
         ui->toolSignals->setItemEnabled(2, true);
         ui->toolSignals->setItemEnabled(3, false);
+        ui->toolSignals->setItemEnabled(4, false);
     }
 }
 
@@ -1515,6 +1622,8 @@ void systemidentification::on_saveButton_clicked()
     ui->qcpPlotX->savePng(fileName+"XGraph.png");
     ui->qcpPlotY->savePng(fileName+"YGraph.png");
     ui->qcpPlotW->savePng(fileName+"WGraph.png");
+
+    vPreencherParametros(fileName);
 }
 
 
@@ -1527,12 +1636,17 @@ void systemidentification::on_radCampoReal_clicked()
         ui->PRBSangularAmplitudeBox->setSuffix(" %");
         ui->PRBSbaseValueLinearBox->setSuffix(" %");
         ui->PRBSbaseValueAngularBox->setSuffix(" %");
+
         ui->STEPlinearAmplitudeBox->setSuffix(" %");
         ui->STEPangularAmplitudeBox->setSuffix(" %");
+
         ui->GBNlinearAmplitudeBox->setSuffix(" %");
         ui->GBNangularAmplitudeBox->setSuffix(" %");
         ui->GBNlinearBaseValueBox->setSuffix(" %");
         ui->GBNangularBaseValueBox->setSuffix(" %");
+
+        ui->SineAngularAmplitudeBox->setSuffix(" %");
+        ui->SineLinearAmplitudeBox->setSuffix(" %");
     }
 }
 
@@ -1544,12 +1658,18 @@ void systemidentification::on_radGrSim_clicked()
         ui->PRBSangularAmplitudeBox->setSuffix(" rad/s");
         ui->PRBSbaseValueLinearBox->setSuffix(" m/s");
         ui->PRBSbaseValueAngularBox->setSuffix(" rad/s");
+
         ui->STEPlinearAmplitudeBox->setSuffix(" m/s");
         ui->STEPangularAmplitudeBox->setSuffix(" rad/s");
+
         ui->GBNlinearAmplitudeBox->setSuffix(" m/s");
         ui->GBNangularAmplitudeBox->setSuffix(" rad/s");
         ui->GBNlinearBaseValueBox->setSuffix(" m/s");
         ui->GBNangularBaseValueBox->setSuffix(" rad/s");
+
+
+        ui->SineAngularAmplitudeBox->setSuffix(" rad/s");
+        ui->SineLinearAmplitudeBox->setSuffix(" m/s");
     }
 }
 
@@ -1560,5 +1680,17 @@ void systemidentification::on_signalGBN_clicked(bool checked)
         ui->toolSignals->setItemEnabled(1, false);
         ui->toolSignals->setItemEnabled(2, false);
         ui->toolSignals->setItemEnabled(3, true);
+        ui->toolSignals->setItemEnabled(4, false);
+    }
+}
+
+void systemidentification::on_signalSine_clicked(bool checked)
+{
+    if(checked)
+    {
+        ui->toolSignals->setItemEnabled(1, false);
+        ui->toolSignals->setItemEnabled(2, false);
+        ui->toolSignals->setItemEnabled(3, false);
+        ui->toolSignals->setItemEnabled(4, true);
     }
 }
