@@ -137,9 +137,9 @@ private slots:
     void on_signalGBN_clicked(bool checked);
     //GBN
 
-    //Frequency response
+    //Sine
     void on_signalSine_clicked(bool checked);
-    //Frequency response
+    //Sine
 
     void on_radCampoReal_clicked();
 
@@ -168,6 +168,13 @@ private:
     int iCalculaQuadrante(double _angulo);
     double dGetStepValue(double amplitude);
     double dGetSineValue(double amplitude);
+
+    void vGetIndividualPRBS();
+    void vGetSimultaneousPRBS();
+
+    void vGetIndividualGBN();
+    void vGetSimultaneousGBN();
+
 public slots:
     void vGetPRBSValue();
     void vGetStepValue();

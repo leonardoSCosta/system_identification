@@ -41,7 +41,7 @@ systemidentification::systemidentification(QWidget *parent) :
     tmrTimerStep = new QTimer(this);
     connect(tmrTimerStep, &QTimer::timeout, this, &systemidentification::vGetStepValue);
 
-    //Frequency response Setup
+    //Sine Setup
     tmrTimerSine = new QTimer(this);
     connect(tmrTimerSine, &QTimer::timeout, this, &systemidentification::vGetSineValue);
 
@@ -958,14 +958,24 @@ void systemidentification::vAtualizaGraficos()
     {
         double tempo = tempoReal.nsecsElapsed()/1e9;
 
-        ui->qcpPlotX->graph(0)->addData(tempo, outX);
-        ui->qcpPlotX->graph(1)->addData(tempo, velRobo.x());
+        if((outCurrentOutput == X && ui->individualExcitation->isChecked() ) || ui->simultaneousExcitation->isChecked())
+        {
+            ui->qcpPlotX->graph(0)->addData(tempo, outX);
+            ui->qcpPlotX->graph(1)->addData(tempo, velRobo.x());
+        }
 
-        ui->qcpPlotY->graph(0)->addData(tempo, outY);
-        ui->qcpPlotY->graph(1)->addData(tempo, velRobo.y());
+        if((outCurrentOutput == Y && ui->individualExcitation->isChecked() ) || ui->simultaneousExcitation->isChecked())
+        {
+            ui->qcpPlotY->graph(0)->addData(tempo, outY);
+            ui->qcpPlotY->graph(1)->addData(tempo, velRobo.y());
+        }
 
-        ui->qcpPlotW->graph(0)->addData(tempo, outW);
-        ui->qcpPlotW->graph(1)->addData(tempo, velRobo.z());
+        if((outCurrentOutput == W && ui->individualExcitation->isChecked() ) || ui->simultaneousExcitation->isChecked())
+        {
+            ui->qcpPlotW->graph(0)->addData(tempo, outW);
+            ui->qcpPlotW->graph(1)->addData(tempo, velRobo.z());
+        }
+
     }
     else if(ui->signalStep->isChecked() && tmrAmostragem->isActive())
     {
@@ -1222,26 +1232,13 @@ void systemidentification::on_startButton_clicked()
 
 void systemidentification::vGetPRBSValue()
 {
-    double linearAmp = ui->PRBSlinearAmplitudeBox->value();
-    double angularAmp = ui->PRBSangularAmplitudeBox->value();
-
-    dCurrentOutputX = prbsGenX->dGetValue(linearAmp)  + ui->PRBSbaseValueLinearBox->value();
-    dCurrentOutputY = prbsGenY->dGetValue(linearAmp)  + ui->PRBSbaseValueLinearBox->value();
-    dCurrentOutputW = prbsGenW->dGetValue(angularAmp) + ui->PRBSbaseValueAngularBox->value();
-
-    if(dCurrentOutputW <= -900 && dCurrentOutputY <= -900 && dCurrentOutputX <= -900)
+    if(ui->individualExcitation->isChecked())
     {
-        outCurrentOutput = None;
-        tmrTimerPRBS->stop();
-        tmrAtualizaRobo->stop();
-        dCurrentOutputX = 0;
-        dCurrentOutputY = 0;
-        dCurrentOutputW = 0;
-        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished PRBS Response");
-        ui->pagePRBSParameters->setEnabled(true);
-        ui->saveButton->setEnabled(true);
-
-        vSalvar();
+        vGetIndividualPRBS();
+    }
+    else if(ui->simultaneousExcitation->isChecked())
+    {
+        vGetSimultaneousPRBS();
     }
 }
 
@@ -1291,7 +1288,6 @@ void systemidentification::vGetStepValue()
         if(dCurrentOutputW <= -900)
         {
             outCurrentOutput = None;
-            tmrAtualizaRobo->stop();
             tmrTimerStep->stop();
             dCurrentOutputX = 0;
             dCurrentOutputY = 0;
@@ -1307,6 +1303,7 @@ void systemidentification::vGetStepValue()
 
     default://None
     {
+        tmrAtualizaRobo->stop();
     }
         break;
     }
@@ -1314,26 +1311,13 @@ void systemidentification::vGetStepValue()
 
 void systemidentification::vGetGBNValue()
 {
-    double linearAmp = ui->GBNlinearAmplitudeBox->value();
-    double angularAmp = ui->GBNangularAmplitudeBox->value();
-
-    dCurrentOutputX = gbnGenX->dGetValue(linearAmp)  + ui->GBNlinearBaseValueBox->value();
-    dCurrentOutputY = gbnGenY->dGetValue(linearAmp)  + ui->GBNlinearBaseValueBox->value();
-    dCurrentOutputW = gbnGenW->dGetValue(angularAmp) + ui->GBNangularBaseValueBox->value();
-
-    if(dCurrentOutputW <= -900 && dCurrentOutputY <= -900 && dCurrentOutputX <= -900)
+    if(ui->individualExcitation->isChecked())
     {
-        outCurrentOutput = None;
-        tmrTimerGBN->stop();
-        tmrAtualizaRobo->stop();
-        dCurrentOutputX = 0;
-        dCurrentOutputY = 0;
-        dCurrentOutputW = 0;
-        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished GBN Response");
-        ui->pageGBNParameters->setEnabled(true);
-        ui->saveButton->setEnabled(true);
-
-        vSalvar();
+        vGetIndividualGBN();
+    }
+    else if(ui->simultaneousExcitation->isChecked())
+    {
+        vGetSimultaneousGBN();
     }
 }
 
@@ -1447,14 +1431,25 @@ void systemidentification::vAmostrar()
 
     if(ui->signalGBN->isChecked() || ui->signalPRBS->isChecked())
     {
-        dadosX  += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + ";" +
-                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+        if((outCurrentOutput == X && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
+        {
+            dadosX  += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + ";" +
+                    QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+        }
 
-        dadosY  += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + ";" +
-                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+        if((outCurrentOutput == Y && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
+        {
+            dadosY  += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + ";" +
+                    QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
 
-        dadosW  += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + ";" +
-                QString::number(anguloRobo) + "\n";
+        }
+
+        if((outCurrentOutput == W && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
+        {
+            dadosW  += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + ";" +
+                    QString::number(anguloRobo) + "\n";
+        }
+
     }
     else if(ui->signalSine->isChecked() || ui->signalStep->isChecked())
     {
@@ -1581,6 +1576,180 @@ double systemidentification::dGetSineValue(double amplitude)
         out = -950;
     }
     return out;
+}
+
+void systemidentification::vGetIndividualPRBS()
+{
+    double linearAmp = ui->PRBSlinearAmplitudeBox->value();
+    double angularAmp = ui->PRBSlinearAmplitudeBox->value();
+
+    switch (outCurrentOutput)
+    {
+    case X:
+    {
+        dCurrentOutputX = prbsGenX->dGetValue(linearAmp)  + ui->PRBSbaseValueLinearBox->value();
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputX <= -900)
+        {
+            outCurrentOutput = Y;
+            tempoReal.restart();
+        }
+    }break;
+
+    case Y:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = prbsGenY->dGetValue(linearAmp)  + ui->PRBSbaseValueLinearBox->value();
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputY <= -900)
+        {
+            outCurrentOutput = W;
+            tempoReal.restart();
+        }
+    }break;
+
+    case W:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = prbsGenW->dGetValue(angularAmp) + ui->PRBSbaseValueAngularBox->value();
+
+        if(dCurrentOutputW <= -900)
+        {
+            outCurrentOutput = None;
+            tmrAtualizaRobo->stop();
+            tmrTimerPRBS->stop();
+            dCurrentOutputX = 0;
+            dCurrentOutputY = 0;
+            dCurrentOutputW = 0;
+            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished PRBS Response");
+            ui->pageStepParameter->setEnabled(true);
+            ui->saveButton->setEnabled(true);
+
+            vSalvar();
+        }
+    }break;
+
+    default://None
+    {
+    }
+        break;
+    }
+}
+
+void systemidentification::vGetSimultaneousPRBS()
+{
+    double linearAmp = ui->PRBSlinearAmplitudeBox->value();
+    double angularAmp = ui->PRBSangularAmplitudeBox->value();
+
+    dCurrentOutputX = prbsGenX->dGetValue(linearAmp)  + ui->PRBSbaseValueLinearBox->value();
+    dCurrentOutputY = prbsGenY->dGetValue(linearAmp)  + ui->PRBSbaseValueLinearBox->value();
+    dCurrentOutputW = prbsGenW->dGetValue(angularAmp) + ui->PRBSbaseValueAngularBox->value();
+
+    if(dCurrentOutputW <= -900 && dCurrentOutputY <= -900 && dCurrentOutputX <= -900)
+    {
+        outCurrentOutput = None;
+        tmrTimerPRBS->stop();
+        tmrAtualizaRobo->stop();
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
+        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished PRBS Response");
+        ui->pagePRBSParameters->setEnabled(true);
+        ui->saveButton->setEnabled(true);
+
+        vSalvar();
+    }
+}
+
+void systemidentification::vGetIndividualGBN()
+{
+    double linearAmp = ui->GBNlinearAmplitudeBox->value();
+    double angularAmp = ui->GBNlinearAmplitudeBox->value();
+
+    switch (outCurrentOutput)
+    {
+    case X:
+    {
+        dCurrentOutputX = gbnGenX->dGetValue(linearAmp)  + ui->GBNlinearBaseValueBox->value();
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputX <= -900)
+        {
+            outCurrentOutput = Y;
+            tempoReal.restart();
+        }
+    }break;
+
+    case Y:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = gbnGenY->dGetValue(linearAmp)  + ui->GBNlinearBaseValueBox->value();
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputY <= -900)
+        {
+            outCurrentOutput = W;
+            tempoReal.restart();
+        }
+    }break;
+
+    case W:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = gbnGenW->dGetValue(angularAmp) + ui->GBNangularBaseValueBox->value();
+
+        if(dCurrentOutputW <= -900)
+        {
+            outCurrentOutput = None;
+            tmrAtualizaRobo->stop();
+            tmrTimerGBN->stop();
+            dCurrentOutputX = 0;
+            dCurrentOutputY = 0;
+            dCurrentOutputW = 0;
+            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished GBN Response");
+            ui->pageStepParameter->setEnabled(true);
+            ui->saveButton->setEnabled(true);
+
+            vSalvar();
+        }
+    }break;
+
+    default://None
+    {
+    }
+        break;
+    }
+}
+
+void systemidentification::vGetSimultaneousGBN()
+{
+    double linearAmp = ui->GBNlinearAmplitudeBox->value();
+    double angularAmp = ui->GBNangularAmplitudeBox->value();
+
+    dCurrentOutputX = gbnGenX->dGetValue(linearAmp)  + ui->GBNlinearBaseValueBox->value();
+    dCurrentOutputY = gbnGenY->dGetValue(linearAmp)  + ui->GBNlinearBaseValueBox->value();
+    dCurrentOutputW = gbnGenW->dGetValue(angularAmp) + ui->GBNangularBaseValueBox->value();
+
+    if(dCurrentOutputW <= -900 && dCurrentOutputY <= -900 && dCurrentOutputX <= -900)
+    {
+        outCurrentOutput = None;
+        tmrTimerGBN->stop();
+        tmrAtualizaRobo->stop();
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
+        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished GBN Response");
+        ui->pageGBNParameters->setEnabled(true);
+        ui->saveButton->setEnabled(true);
+
+        vSalvar();
+    }
 }
 
 
