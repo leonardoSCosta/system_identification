@@ -164,7 +164,7 @@ private:
     float fTStep; //Stores the current step response time
     double dTSine; //Stores the current sine wave time
 
-    QVector2D decompoeVelocidadeRobo(QVector2D &tempVel, Atributos &_robot);
+    QVector2D decompoeVelocidadeRobo(QVector2D tempVel, Atributos &_robot);
     int iCalculaQuadrante(double _angulo);
     double dGetStepValue(double amplitude);
     double dGetSineValue(double amplitude);

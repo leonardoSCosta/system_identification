@@ -1404,9 +1404,16 @@ void systemidentification::on_antialiasingCheck_toggled(bool checked)
 void systemidentification::vAtualizaRobo()
 {
     int robo = ui->robotID->value();
+    Atributos atbRobo = futbolEnvironment->rbtRoboAliado[robo]->atbRetornaRobo();
+
+//    QVector2D velDecomp = decompoeVelocidadeRobo(QVector2D(dCurrentOutputX,dCurrentOutputY), atbRobo);
+
+    //Era
     futbolEnvironment->rbtRoboAliado[robo]->vSetaVelocidade(dCurrentOutputX, dCurrentOutputY,
                                                             dCurrentOutputW, 100);
-    Atributos atbRobo = futbolEnvironment->rbtRoboAliado[robo]->atbRetornaRobo();
+
+//    futbolEnvironment->rbtRoboAliado[robo]->vSetaVelocidade(velDecomp.x(), velDecomp.y(),
+//                                                            dCurrentOutputW, 100);
     if(!rdRadio->sendData(atbRobo) )
         ui->statusBar->showMessage("Serial Port disconnected", 500);
 
@@ -1506,7 +1513,7 @@ void systemidentification::on_stopButton_clicked()
     }
 }
 
-QVector2D systemidentification::decompoeVelocidadeRobo(QVector2D &tempVel, Atributos &_robot)
+QVector2D systemidentification::decompoeVelocidadeRobo(QVector2D tempVel, Atributos &_robot)
 {
     float anguloRobo = _robot.rotation;
 
