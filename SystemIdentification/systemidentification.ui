@@ -493,7 +493,7 @@
          <enum>QTabWidget::Rounded</enum>
         </property>
         <property name="currentIndex">
-         <number>0</number>
+         <number>1</number>
         </property>
         <property name="elideMode">
          <enum>Qt::ElideNone</enum>
@@ -1167,7 +1167,7 @@ Wave</string>
               <rect>
                <x>0</x>
                <y>0</y>
-               <width>264</width>
+               <width>217</width>
                <height>167</height>
               </rect>
              </property>
@@ -1343,7 +1343,7 @@ Wave</string>
               <rect>
                <x>0</x>
                <y>0</y>
-               <width>264</width>
+               <width>217</width>
                <height>211</height>
               </rect>
              </property>
@@ -1569,7 +1569,7 @@ Wave</string>
               <rect>
                <x>0</x>
                <y>0</y>
-               <width>264</width>
+               <width>217</width>
                <height>198</height>
               </rect>
              </property>
@@ -1776,7 +1776,7 @@ Wave</string>
               <rect>
                <x>0</x>
                <y>0</y>
-               <width>278</width>
+               <width>213</width>
                <height>108</height>
               </rect>
              </property>

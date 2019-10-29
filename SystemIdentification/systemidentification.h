@@ -63,6 +63,7 @@ private:
     QList<QString> strImagens;
 
     QElapsedTimer etmFPS;
+    QElapsedTimer etmTeste;
     QVector<int> iFPSCounter;
     QPixmap *pmImagemCampo;
     drawMap *dmCampo;
@@ -163,6 +164,7 @@ private:
 
     float fTStep; //Stores the current step response time
     double dTSine; //Stores the current sine wave time
+    QVector2D vt2dPosicaoInicial; // Posicao inicial do robo para calcular o deslocamento
 
     QVector2D decompoeVelocidadeRobo(QVector2D tempVel, Atributos &_robot);
     int iCalculaQuadrante(double _angulo);

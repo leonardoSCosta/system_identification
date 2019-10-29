@@ -1132,6 +1132,7 @@ void systemidentification::vPreencherParametros(QString path)
         signal = "Step";
         linAmp = QString::number(ui->STEPlinearAmplitudeBox->value());
         angAmp = QString::number(ui->STEPangularAmplitudeBox->value());
+        extraParam = "Initial Position(x,y): (" + QString::number(vt2dPosicaoInicial.x()) + "," + QString::number(vt2dPosicaoInicial.y()) + ")" + "\n";
     }
     else if(ui->signalSine->isChecked())
     {
@@ -1161,6 +1162,7 @@ void systemidentification::on_startButton_clicked()
 
     tmrAmostragem->start(tempoAmostragem);
     tempoReal.restart();
+    etmTeste.restart();
 
     if(ui->signalPRBS->isChecked())
     {
@@ -1186,6 +1188,7 @@ void systemidentification::on_startButton_clicked()
     {
         ui->pageStepParameter->setEnabled(false);
 
+        vt2dPosicaoInicial = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dPosicaoAtualRobo();
         outCurrentOutput = X;
         contadorLedInterface = 0;
 
@@ -1195,6 +1198,7 @@ void systemidentification::on_startButton_clicked()
 
         fTStep = 0;
         tmrTimerStep->start(tempoAtualizacaoStep);
+        futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vSetaDestino(QVector2D(1000,600));
         tmrAtualizaRobo->start(15);
         ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Running");
     }
@@ -1248,6 +1252,14 @@ void systemidentification::vGetStepValue()
     double angularAmp = ui->STEPangularAmplitudeBox->value();
 
     fTStep += tempoAtualizacaoStep/1e3;
+//    QVector2D destinoRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dDestinoRobo(), // [mm]
+//              posicaoRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dPosicaoAtualRobo(), // [mm]
+//              deslocamentoTotal(qAbs( destinoRobo.x() - vt2dPosicaoInicial.x() ),
+//                                qAbs( destinoRobo.y() - vt2dPosicaoInicial.y() ) ),
+//              deslocamentoRobo( qAbs( posicaoRobo.x() - vt2dPosicaoInicial.x() ),
+//                                qAbs( posicaoRobo.y() - vt2dPosicaoInicial.y() ) );
+//    deslocamentoTotal /= 1e3; // [m]
+//    deslocamentoRobo  /= 1e3; // [m]
 
     switch (outCurrentOutput)
     {
@@ -1263,6 +1275,10 @@ void systemidentification::vGetStepValue()
             fTStep = 0;
             tempoReal.restart();
         }
+
+//        dCurrentOutputX = deslocamentoTotal.x() - deslocamentoRobo.x();
+//        dCurrentOutputX *= 40;
+//        qAbs(dCurrentOutputX) > 100 ? dCurrentOutputX = 100*qAbs(dCurrentOutputX)/dCurrentOutputX : dCurrentOutputX = dCurrentOutputX;
     }break;
 
     case Y:
@@ -1277,6 +1293,11 @@ void systemidentification::vGetStepValue()
             fTStep = 0;
             tempoReal.restart();
         }
+
+//        dCurrentOutputY = deslocamentoTotal.y() - deslocamentoRobo.y();
+//        dCurrentOutputY *= 40;
+//        qAbs(dCurrentOutputY) > 100 ? dCurrentOutputY = 100*qAbs(dCurrentOutputY)/dCurrentOutputY : dCurrentOutputY = dCurrentOutputY;
+
     }break;
 
     case W:
@@ -1406,14 +1427,14 @@ void systemidentification::vAtualizaRobo()
     int robo = ui->robotID->value();
     Atributos atbRobo = futbolEnvironment->rbtRoboAliado[robo]->atbRetornaRobo();
 
-//    QVector2D velDecomp = decompoeVelocidadeRobo(QVector2D(dCurrentOutputX,dCurrentOutputY), atbRobo);
+    QVector2D velDecomp = decompoeVelocidadeRobo(QVector2D(dCurrentOutputX,dCurrentOutputY), atbRobo);
 
     //Era
-    futbolEnvironment->rbtRoboAliado[robo]->vSetaVelocidade(dCurrentOutputX, dCurrentOutputY,
-                                                            dCurrentOutputW, 100);
-
-//    futbolEnvironment->rbtRoboAliado[robo]->vSetaVelocidade(velDecomp.x(), velDecomp.y(),
+//    futbolEnvironment->rbtRoboAliado[robo]->vSetaVelocidade(dCurrentOutputX, dCurrentOutputY,
 //                                                            dCurrentOutputW, 100);
+
+    futbolEnvironment->rbtRoboAliado[robo]->vSetaVelocidade(velDecomp.x(), velDecomp.y(),
+                                                            dCurrentOutputW, 100);
     if(!rdRadio->sendData(atbRobo) )
         ui->statusBar->showMessage("Serial Port disconnected", 500);
 
@@ -1433,6 +1454,14 @@ void systemidentification::vAmostrar()
     QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
     QVector2D posRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dPosicaoAtualRobo();
     float anguloRobo  = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->atbRetornaRobo().rotation;
+    double fatorX = 1, fatorY = 1, fatorW = 1;
+
+    if(ui->radCampoReal->isChecked())
+    {
+        fatorX = fatorY = dVelocidadeMaximaRobo/100;
+        fatorW = dRotacaoMaximoRobo/100;
+    }
+    QVector3D velEnviada(dCurrentOutputX*fatorX, dCurrentOutputY*fatorY, dCurrentOutputW*fatorW);
 
     float tempo = tempoReal.nsecsElapsed()/1e9;
 
@@ -1440,20 +1469,20 @@ void systemidentification::vAmostrar()
     {
         if((outCurrentOutput == X && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
         {
-            dadosX  += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + ";" +
+            dadosX  += QString::number(tempo) + ";" + QString::number(velEnviada.x()) + ";" + QString::number(velRobo.x()) + ";" +
                     QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
         }
 
         if((outCurrentOutput == Y && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
         {
-            dadosY  += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + ";" +
+            dadosY  += QString::number(tempo) + ";" + QString::number(velEnviada.y()) + ";" + QString::number(velRobo.y()) + ";" +
                     QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
 
         }
 
         if((outCurrentOutput == W && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
         {
-            dadosW  += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + ";" +
+            dadosW  += QString::number(tempo) + ";" + QString::number(velEnviada.z()) + ";" + QString::number(velRobo.z()) + ";" +
                     QString::number(anguloRobo) + "\n";
         }
 
@@ -1462,17 +1491,17 @@ void systemidentification::vAmostrar()
     {
         if(outCurrentOutput == X)
         {
-            dadosX  += QString::number(tempo) + ";" + QString::number(dCurrentOutputX) + ";" + QString::number(velRobo.x()) + ";" +
+            dadosX  += QString::number(tempo) + ";" + QString::number(velEnviada.x()) + ";" + QString::number(velRobo.x()) + ";" +
                     QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
         }
         else if(outCurrentOutput == Y)
         {
-            dadosY  += QString::number(tempo) + ";" + QString::number(dCurrentOutputY) + ";" + QString::number(velRobo.y()) + ";" +
+            dadosY  += QString::number(tempo) + ";" + QString::number(velEnviada.y()) + ";" + QString::number(velRobo.y()) + ";" +
                     QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
         }
         else if(outCurrentOutput == W)
         {
-            dadosW  += QString::number(tempo) + ";" + QString::number(dCurrentOutputW) + ";" + QString::number(velRobo.z()) + ";" +
+            dadosW  += QString::number(tempo) + ";" + QString::number(velEnviada.z()) + ";" + QString::number(velRobo.z()) + ";" +
                     QString::number(anguloRobo) + "\n";
         }
     }
