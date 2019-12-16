@@ -1,6 +1,8 @@
 #include "constantes.h"
 #include <QString>
 
+
+int tempoAmostragem = 15;
 //****************************************** Movimentacao ************************
 double dTempoAceleracaoPadrao      = 0.4; // s, definido empiricamente no lab 08/03/2018 - Leonardo Costa e Carlos Cadamuro
 double dTempoDesaceleracaoPadrao   = 1;   // s, definido empiricamente no lab 08/03/2018 - Leonardo Costa e Carlos Cadamuro

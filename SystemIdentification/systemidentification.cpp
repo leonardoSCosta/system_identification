@@ -60,6 +60,8 @@ systemidentification::systemidentification(QWidget *parent) :
     dadosX = dadosY = dadosW = "";
 
     vConfiguraInterface();
+
+    tempoAmostragem = ui->samplingTime->value();
 }
 
 systemidentification::~systemidentification()
@@ -1123,7 +1125,9 @@ void systemidentification::vPreencherParametros(QString path)
         signal = "GBN";
         linAmp = QString::number(ui->GBNlinearAmplitudeBox->value());
         angAmp = QString::number(ui->GBNangularAmplitudeBox->value());
-        extraParam = "Probability: "    + QString::number(ui->GBNprobabilityBox->value())      + "\n" +
+        extraParam = "Probability X: "  + QString::number(ui->GBNprobabilityBoxX->value())      + "\n" +
+                     "Probability Y: "  + QString::number(ui->GBNprobabilityBoxY->value())      + "\n" +
+                     "Probability W: "  + QString::number(ui->GBNprobabilityBoxW->value())      + "\n" +
                      "Linear Offset: "  + QString::number(ui->GBNlinearBaseValueBox->value())  + linUni + "\n" +
                      "Angular Offset: " + QString::number(ui->GBNangularBaseValueBox->value()) + angUni + "\n" ;
     }
@@ -1159,7 +1163,7 @@ void systemidentification::on_startButton_clicked()
     dadosW = "Time(s);Vsent(rad/s);VMeasured(rad/s);Rotation(rad)\n";
 
     vResetaGraficos();
-
+    tempoAmostragem = ui->samplingTime->value();
     tmrAmostragem->start(tempoAmostragem);
     tempoReal.restart();
     etmTeste.restart();
@@ -1209,12 +1213,14 @@ void systemidentification::on_startButton_clicked()
         outCurrentOutput = X;
         contadorLedInterface = 0;
 
-        double prob = ui->GBNprobabilityBox->value();
+        double probX = ui->GBNprobabilityBoxX->value(),
+               probY = ui->GBNprobabilityBoxY->value(),
+               probW = ui->GBNprobabilityBoxW->value();
         int nSamples = 60/(ui->GBNSwitchingTimeBox->value()/1e3);
 
-        gbnGenX->startGBN(nSamples, prob);
-        gbnGenY->startGBN(nSamples, prob);
-        gbnGenW->startGBN(nSamples, prob);
+        gbnGenX->startGBN(nSamples, probX);
+        gbnGenY->startGBN(nSamples, probY);
+        gbnGenW->startGBN(nSamples, probW);
 
         tmrTimerGBN->start(ui->GBNSwitchingTimeBox->value());
         tmrAtualizaRobo->start(15);
