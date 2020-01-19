@@ -1,6 +1,9 @@
 #ifndef SYSTEMIDENTIFICATION_H
 #define SYSTEMIDENTIFICATION_H
 
+#include <stdio.h>
+#include <stdlib.h>
+
 #include <QMainWindow>
 #include <QDebug>
 #include <QDesktopWidget>
@@ -14,12 +17,7 @@
 #include <QTableWidget>
 #include <QFileDialog>
 #include <QVector4D>
-
-#include <QChart>
-#include <QChartView>
-#include <QLineSeries>
-#include <QScatterSeries>
-#include <QValueAxis>
+#include <QtConcurrent/QtConcurrent>
 
 #include <QCustomPlot/qcustomplot.h>
 
@@ -46,7 +44,6 @@ enum Output
     None
 };
 
-using namespace QtCharts;
 class systemidentification : public QMainWindow
 {
     Q_OBJECT
@@ -59,29 +56,31 @@ private:
     Ui::systemidentification *ui;
     AmbienteCampo *futbolEnvironment;
     QTimer *tmrUpdateInterface;
-    int contadorLedInterface, indiceLed;
-    QList<QString> strImagens;
+    int counterInterfaceLED, ledIndex;
+    QList<QString> strImages;
+    QFuture<void> matlabAppThread;
+
 
     QElapsedTimer etmFPS;
     QElapsedTimer etmTeste;
     QVector<int> iFPSCounter;
-    QPixmap *pmImagemCampo;
-    drawMap *dmCampo;
+    QPixmap *pmFieldImage;
+    drawMap *dmFieldPainter;
 
-    RoboFei_Simulator *grsimSimulador;
+    RoboFei_Simulator *grsimSimulator;
 
-    void vConfiguraInterface();
-    void vConfiguraGrafico(QString _velocidade, QString _unidade, QCustomPlot *customPlot);
-    void vAtualizaGraficos();
-    void vResetaGraficos();
-    void vSalvar();
-    void vAbrirArquivos(QString fileName, QFile &file);
-    void vSalvarDados(QString dados, QFile &file);
-    void vPreencherParametros(QString path);
+    void vConfigureUI();
+    void vConfigurePlots(QString _velocidade, QString _unidade, QCustomPlot *customPlot);
+    void vUpdatePlots();
+    void vResetPlots();
+    void vSaveData();
+    void vOpenFiles(QString fileName, QFile &file);
+    void vSaveData(QString dados, QFile &file);
+    void vFillSignalParameters(QString path);
 
 private slots:
-    void vAtualizaInterface();
-    void vCorRoboMudou(int index);
+    void vUpdateUI();
+    void vRobotColorChanged(int index);
 
 //=============================================================== Network ===========================================
 private:
@@ -90,32 +89,32 @@ private:
 
     QUdpSocket *udpGrsim;
 
-    void vAtualizaCampo();
-    void vDetectaRobo(SSL_DetectionFrame frameDeteccao);
-    void vAtualizaBola(SSL_DetectionFrame frameDeteccao, int nBola);
-    void vAtualizaAliado(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);
-    void vAtualizaOponente(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);
-    void vAtualizaGeometria(SSL_GeometryData frameGeometria, bool &tamanhoCampoMudou);
+    void vUpdateField();
+    void vDetectRobot(SSL_DetectionFrame frameDeteccao);
+    void vUpdateBall(SSL_DetectionFrame frameDeteccao, int nBola);
+    void vUpdateAlly(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);
+    void vUpdateOpponent(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);
+    void vUpdateGeometry(SSL_GeometryData frameGeometria, bool &tamanhoCampoMudou);
 
 private slots:
-    void vConectarRede();
-    void vDesconectarRede();
-    void vProcessaVisao();
+    void vConnectNetwork();
+    void vDisconnectNetwork();
+    void vProcessVision();
 
 //=============================================================== Radio =============================================
 public:
     RadioBase *rdRadio;
 
 private:
-    void vConectarSerialPort(const ConfiguracaoRadio &ConfiguracoesRadio);
-    void vTrataErroRadio(const QString &strErro);
-    void vTrataErroPacote(ErrorCode erro);
+    void vConnectSerialPort(const ConfiguracaoRadio &ConfiguracoesRadio);
+    void vHandleRadioError(const QString &strErro);
+    void vHandlePacketError(ErrorCode erro);
 
 private slots:
-    void vAtualizaPortas();
-    void vConectarRadio();
-    void vDesconectarRadio();
-    void vRecebeDadosSerialPort();
+    void vUpdateSerialPorts();
+    void vConnectRadio();
+    void vDisconnectRadio();
+    void vGetSerialPortData();
 //=============================================================== System identification =============================
 private slots:
     void on_startButton_clicked();
@@ -146,6 +145,8 @@ private slots:
 
     void on_radGrSim_clicked();
 
+    void on_createModel_clicked();
+
 public:
     double dCurrentOutputX, dCurrentOutputY, dCurrentOutputW;//Stores the current output signal
     Output outCurrentOutput; //Stores the current output being excited
@@ -155,16 +156,16 @@ private:
     GBNGenerator  *gbnGenX , *gbnGenY , *gbnGenW ;
 
     QTimer *tmrTimerPRBS, *tmrTimerStep, *tmrTimerGBN, *tmrTimerSine;
-    QTimer *tmrAtualizaRobo;
-    QTimer *tmrAmostragem;
-    QElapsedTimer tempoReal;
+    QTimer *tmrUpdateRobot;
+    QTimer *tmrSampleData;
+    QElapsedTimer timestampTimer;
 
     QFile fileX, fileY, fileW;
-    QString dadosX, dadosY, dadosW;
+    QString dataX, dataY, dataW;
 
     float fTStep; //Stores the current step response time
     double dTSine; //Stores the current sine wave time
-    QVector2D vt2dPosicaoInicial; // Posicao inicial do robo para calcular o deslocamento
+    QVector2D vt2dInitialPosition; // Posicao inicial do robo para calcular o deslocamento
 
     QVector2D decompoeVelocidadeRobo(QVector2D tempVel, Atributos &_robot);
     int iCalculaQuadrante(double _angulo);

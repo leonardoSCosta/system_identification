@@ -1,6 +1,17 @@
 #include "systemidentification.h"
 #include "ui_systemidentification.h"
 
+void runMATLABApp(QString openAppString)
+{
+    const char *c_str2 = openAppString.toLocal8Bit().data();
+
+    system(c_str2);
+
+    QMessageBox msgBox;
+    msgBox.setText("App closed !");
+    msgBox.exec();
+}
+
 systemidentification::systemidentification(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::systemidentification)
@@ -9,17 +20,17 @@ systemidentification::systemidentification(QWidget *parent) :
 
     rdRadio                  = new RadioBase;
     futbolEnvironment        = new AmbienteCampo;
-    pmImagemCampo = nullptr;
-    dmCampo = nullptr;
+    pmFieldImage = nullptr;
+    dmFieldPainter = nullptr;
     etmFPS.start();
     iFPSCounter.clear();
 
-    contadorLedInterface = 0;
-    indiceLed = 0;
-    strImagens.append(":Images/Leds/square_green.svg");
-    strImagens.append(":Images/Leds/square_grey.svg");
+    counterInterfaceLED = 0;
+    ledIndex = 0;
+    strImages.append(":Images/Leds/square_green.svg");
+    strImages.append(":Images/Leds/square_grey.svg");
 
-    grsimSimulador = nullptr;
+    grsimSimulator = nullptr;
 
     //PRBS Setup
     tmrTimerPRBS = new QTimer(this);
@@ -45,11 +56,11 @@ systemidentification::systemidentification(QWidget *parent) :
     tmrTimerSine = new QTimer(this);
     connect(tmrTimerSine, &QTimer::timeout, this, &systemidentification::vGetSineValue);
 
-    tmrAtualizaRobo = new QTimer(this);
-    connect(tmrAtualizaRobo, &QTimer::timeout, this, &systemidentification::vAtualizaRobo);
+    tmrUpdateRobot = new QTimer(this);
+    connect(tmrUpdateRobot, &QTimer::timeout, this, &systemidentification::vAtualizaRobo);
 
-    tmrAmostragem = new QTimer(this);
-    connect(tmrAmostragem, &QTimer::timeout, this, &systemidentification::vAmostrar);
+    tmrSampleData = new QTimer(this);
+    connect(tmrSampleData, &QTimer::timeout, this, &systemidentification::vAmostrar);
 
     dCurrentOutputX = dCurrentOutputY = dCurrentOutputW = 0;
     outCurrentOutput = None;
@@ -57,22 +68,22 @@ systemidentification::systemidentification(QWidget *parent) :
     fileX.close();
     fileY.close();
     fileW.close();
-    dadosX = dadosY = dadosW = "";
+    dataX = dataY = dataW = "";
 
-    vConfiguraInterface();
+    vConfigureUI();
 
     tempoAmostragem = ui->samplingTime->value();
 }
 
 systemidentification::~systemidentification()
 {
-    if(pmImagemCampo != nullptr)
+    if(pmFieldImage != nullptr)
     {
-        delete pmImagemCampo;
+        delete pmFieldImage;
     }
-    if(grsimSimulador != nullptr)
+    if(grsimSimulator != nullptr)
     {
-        delete grsimSimulador;
+        delete grsimSimulator;
     }
     delete futbolEnvironment;
     delete prbsGenX;
@@ -81,18 +92,18 @@ systemidentification::~systemidentification()
     delete ui;
 }
 
-void systemidentification::vConfiguraInterface()
+void systemidentification::vConfigureUI()
 {
     //Interface
     QPixmap pmLed;
     pmLed.load(":Images/Leds/circle_blue.svg", "svg");
-    pmLed = pmLed.scaled(25,25);
+    pmLed = pmLed.scaled(40,40,Qt::KeepAspectRatioByExpanding);
     ui->robotColor->addItem(QIcon(pmLed),"Blue", timeAzul);
     pmLed.load(":Images/Leds/circle_yellow.svg", "svg");
-    pmLed = pmLed.scaled(25,25);
+    pmLed = pmLed.scaled(40,40,Qt::KeepAspectRatioByExpanding);
     ui->robotColor->addItem(QIcon(pmLed),"Yellow", timeAmarelo);
     pmLed.load(":Images/Leds/square_red.svg", "svg");
-    pmLed = pmLed.scaled(25,25);
+    pmLed = pmLed.scaled(40,40,Qt::KeepAspectRatioByExpanding);
     ui->labelStatusImage->setPixmap(pmLed);
 
     ui->startButton->setEnabled(false);
@@ -100,13 +111,13 @@ void systemidentification::vConfiguraInterface()
     ui->saveButton->setEnabled(false);
 
     tmrUpdateInterface = new QTimer(this);
-    connect(tmrUpdateInterface, &QTimer::timeout, this, &systemidentification::vAtualizaInterface);
+    connect(tmrUpdateInterface, &QTimer::timeout, this, &systemidentification::vUpdateUI);
 
-    connect(ui->robotColor, static_cast<void(QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this, &systemidentification::vCorRoboMudou);
+    connect(ui->robotColor, static_cast<void(QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this, &systemidentification::vRobotColorChanged);
     //Interface
 
     //Network
-    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vConectarRede);
+    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vConnectNetwork);
     QList<QNetworkInterface> ifInterfaceLocal = QNetworkInterface::allInterfaces();
     for(auto & i : ifInterfaceLocal)
     {
@@ -116,9 +127,9 @@ void systemidentification::vConfiguraInterface()
 
     //Radio
     ui->sslrobocupPacket->setEnabled(false);
-    connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vConectarRadio);
-    connect(ui->refreshPort, &QPushButton::clicked, this, &systemidentification::vAtualizaPortas);
-    connect(rdRadio->serial, &QSerialPort::readyRead, this, &systemidentification::vRecebeDadosSerialPort);
+    connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vConnectRadio);
+    connect(ui->refreshPort, &QPushButton::clicked, this, &systemidentification::vUpdateSerialPorts);
+    connect(rdRadio->serial, &QSerialPort::readyRead, this, &systemidentification::vGetSerialPortData);
 
     ui->serialPortBox->clear();
     ui->baudRateBox->clear();
@@ -139,13 +150,13 @@ void systemidentification::vConfiguraInterface()
     //Radio
 
     //Graficos
-    vConfiguraGrafico("Vx", "[m/s]", ui->qcpPlotX);
-    vConfiguraGrafico("Vy", "[m/s]", ui->qcpPlotY);
-    vConfiguraGrafico("Vw", "[rad/s]", ui->qcpPlotW);
+    vConfigurePlots("Vx", "[m/s]", ui->qcpPlotX);
+    vConfigurePlots("Vy", "[m/s]", ui->qcpPlotY);
+    vConfigurePlots("Vw", "[rad/s]", ui->qcpPlotW);
     //Graficos
 }
 
-void systemidentification::vAtualizaInterface()
+void systemidentification::vUpdateUI()
 {
     //Campo
     float fEscalaDesenhoX, fEscalaDesenhoY;
@@ -154,25 +165,25 @@ void systemidentification::vAtualizaInterface()
     fEscalaDesenhoX = (tamanhoCampo.x() + iOffsetCampo*2) / tamanhoLabel.x();
     fEscalaDesenhoY = (tamanhoCampo.y() + iOffsetCampo*2) / tamanhoLabel.y();
 
-    if(dmCampo->vt2dEscalas().distanceToPoint(QVector2D(fEscalaDesenhoX, fEscalaDesenhoY)) > 1)
+    if(dmFieldPainter->vt2dEscalas().distanceToPoint(QVector2D(fEscalaDesenhoX, fEscalaDesenhoY)) > 1)
     {
-        delete dmCampo; dmCampo = nullptr;
-        delete pmImagemCampo; pmImagemCampo = nullptr;
-        pmImagemCampo = new QPixmap(tamanhoLabel.x(),tamanhoLabel.y());
+        delete dmFieldPainter; dmFieldPainter = nullptr;
+        delete pmFieldImage; pmFieldImage = nullptr;
+        pmFieldImage = new QPixmap(tamanhoLabel.x(),tamanhoLabel.y());
 
-        dmCampo = new drawMap(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
+        dmFieldPainter = new drawMap(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
                                     futbolEnvironment->iPegaLarguraGol(), futbolEnvironment->iPegaProfundidadeGol(),
                                     futbolEnvironment->iPegaLarguraAreaPenalty(), futbolEnvironment->iPegaProfundidadeAreaPenalty());
     }
 
     //Desenha os campos
-    dmCampo->vDesenhaAmbiente(futbolEnvironment, *pmImagemCampo);
+    dmFieldPainter->vDesenhaAmbiente(futbolEnvironment, *pmFieldImage);
 
 
     //Desenha o traço do robô monitorado
     if(iTamanhoTracoRobo > 0)
     {
-        dmCampo->vDesenhaPontos(futbolEnvironment->vtBufferRoboAliadosKALMAN[ui->robotID->value()], *pmImagemCampo, Qt::red, 2.5);
+        dmFieldPainter->vDesenhaPontos(futbolEnvironment->vtBufferRoboAliadosKALMAN[ui->robotID->value()], *pmFieldImage, Qt::red, 2.5);
     }
 
     //Desenha a direcao em que os robos estao mirando e caso algum queira chutar o mesmo eh circulado em vermelho
@@ -188,7 +199,7 @@ void systemidentification::vAtualizaInterface()
             vt2dAnguloRobo.append(atbRobo.vt2dPosicaoAtual);
             vt2dAnguloRobo.append(atbRobo.vt2dPosicaoAtual + QVector2D(150*qCos(atbRobo.rotation), 150*qSin(atbRobo.rotation)));
 
-            dmCampo->vDesenhaLinhas(vt2dAnguloRobo, *pmImagemCampo, QColor(255,120,0));//Direcao que o robo esta olhando na cor laranja
+            dmFieldPainter->vDesenhaLinhas(vt2dAnguloRobo, *pmFieldImage, QColor(255,120,0));//Direcao que o robo esta olhando na cor laranja
 
         }
     }
@@ -202,7 +213,7 @@ void systemidentification::vAtualizaInterface()
             vt2dAnguloRobo.append(atbRobo.vt2dPosicaoAtual);
             vt2dAnguloRobo.append(atbRobo.vt2dPosicaoAtual + QVector2D(150*qCos(atbRobo.rotation), 150*qSin(atbRobo.rotation)));
 
-            dmCampo->vDesenhaLinhas(vt2dAnguloRobo, *pmImagemCampo, QColor(255,120,0));//Direcao que o adversario esta olhando
+            dmFieldPainter->vDesenhaLinhas(vt2dAnguloRobo, *pmFieldImage, QColor(255,120,0));//Direcao que o adversario esta olhando
         }
     }
 
@@ -217,33 +228,33 @@ void systemidentification::vAtualizaInterface()
     FPS = FPS/iFPSCounter.size();
     etmFPS.restart();
 
-    dmCampo->vMostrarFPS(FPS, *pmImagemCampo);
-    ui->fieldImage->setPixmap(*pmImagemCampo);
+    dmFieldPainter->vMostrarFPS(FPS, *pmFieldImage);
+    ui->fieldImage->setPixmap(*pmFieldImage);
 
-    contadorLedInterface++;
+    counterInterfaceLED++;
 
-    if(contadorLedInterface == 15 && outCurrentOutput != None)
+    if(counterInterfaceLED == 15 && outCurrentOutput != None)
     {
-        contadorLedInterface = 0;
+        counterInterfaceLED = 0;
         QPixmap pmLed;
-        pmLed.load(strImagens.at(indiceLed), "svg");
+        pmLed.load(strImages.at(ledIndex), "svg");
         pmLed = pmLed.scaled(25,25);
         ui->labelStatusImage->setPixmap(pmLed);
-        indiceLed++;
-        if(indiceLed > 1)
-            indiceLed = 0;
+        ledIndex++;
+        if(ledIndex > 1)
+            ledIndex = 0;
     }
 
-    vAtualizaGraficos();
+    vUpdatePlots();
 }
 
-void systemidentification::vCorRoboMudou(int index)
+void systemidentification::vRobotColorChanged(int index)
 {
     Time color = static_cast<Time>(ui->robotColor->itemData(index).toInt());
     futbolEnvironment->CorTime = color;
 }
 
-void systemidentification::vAtualizaCampo()
+void systemidentification::vUpdateField()
 {
     const SSL_WrapperPacket _pkgUltimoPacoteRecebido = RoboController.getLastVision();
 
@@ -257,7 +268,7 @@ void systemidentification::vAtualizaCampo()
             const SSL_DetectionFrame & frameDeteccao = _pkgUltimoPacoteRecebido.detection();
             Time timeAtual = static_cast<Time>(ui->robotColor->itemData(ui->robotColor->currentIndex()).toInt());
 
-            vDetectaRobo(frameDeteccao);
+            vDetectRobot(frameDeteccao);
 
             //Atualiza as informacoes da bola
             if(frameDeteccao.balls_size() > 0)
@@ -266,7 +277,7 @@ void systemidentification::vAtualizaCampo()
 
                 for(int n=0; n < iNumeroBolas; ++n)
                 {
-                    vAtualizaBola(frameDeteccao, n);
+                    vUpdateBall(frameDeteccao, n);
                 }
             }
 
@@ -288,12 +299,12 @@ void systemidentification::vAtualizaCampo()
 
             for(int n=0; n < iNumeroRobosAliados; ++n)
             {
-                vAtualizaAliado(frameDeteccao, timeAtual, n);
+                vUpdateAlly(frameDeteccao, timeAtual, n);
             }
 
             for(int n=0; n < iNumeroRobosAdversarios; ++n)
             {
-                vAtualizaOponente(frameDeteccao, timeAtual, n);
+                vUpdateOpponent(frameDeteccao, timeAtual, n);
             }
 
             //Conta quantos robos aliados tem em campo
@@ -311,7 +322,7 @@ void systemidentification::vAtualizaCampo()
         {
             const SSL_GeometryData & frameGeometria = _pkgUltimoPacoteRecebido.geometry();
             bool campoMudou = false;
-            vAtualizaGeometria(frameGeometria, campoMudou);
+            vUpdateGeometry(frameGeometria, campoMudou);
 
             if(campoMudou == true)
             {
@@ -325,25 +336,25 @@ void systemidentification::vAtualizaCampo()
                 float fEscalaDesenhoX = (tamanhoCampo.x() + iOffsetCampo*2) / tamanhoLabel.x(),
                       fEscalaDesenhoY = (tamanhoCampo.y() + iOffsetCampo*2) / tamanhoLabel.y();
 
-                if(pmImagemCampo == nullptr)
+                if(pmFieldImage == nullptr)
                 {
-                    pmImagemCampo = new QPixmap(tamanhoLabel.x(), tamanhoLabel.y());
+                    pmFieldImage = new QPixmap(tamanhoLabel.x(), tamanhoLabel.y());
                 }
                 else
                 {
-                    delete pmImagemCampo;
-                    pmImagemCampo = new QPixmap(tamanhoLabel.x(), tamanhoLabel.y());
+                    delete pmFieldImage;
+                    pmFieldImage = new QPixmap(tamanhoLabel.x(), tamanhoLabel.y());
                 }
 
-                if(dmCampo == nullptr)
+                if(dmFieldPainter == nullptr)
                 {
-                    dmCampo = new drawMap(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
+                    dmFieldPainter = new drawMap(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
                                                  futbolEnvironment->iPegaLarguraGol(), futbolEnvironment->iPegaProfundidadeGol(),
                                                  futbolEnvironment->iPegaLarguraAreaPenalty(), futbolEnvironment->iPegaProfundidadeAreaPenalty());
                 }
                 else
                 {
-                    dmCampo->vMudarDimensoes(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
+                    dmFieldPainter->vMudarDimensoes(tamanhoCampo, tamanhoLabel, fEscalaDesenhoX, fEscalaDesenhoY,
                                                     futbolEnvironment->iPegaLarguraGol(), futbolEnvironment->iPegaProfundidadeGol(),
                                                     futbolEnvironment->iPegaLarguraAreaPenalty(), futbolEnvironment->iPegaProfundidadeAreaPenalty());
                 }
@@ -459,7 +470,7 @@ void systemidentification::vAtualizaCampo()
     }
 }
 
-void systemidentification::vDetectaRobo(SSL_DetectionFrame frameDeteccao)
+void systemidentification::vDetectRobot(SSL_DetectionFrame frameDeteccao)
 {
     Bola blBola;
     Atributos atbAtributosRobo;
@@ -503,7 +514,7 @@ void systemidentification::vDetectaRobo(SSL_DetectionFrame frameDeteccao)
     }
 }
 
-void systemidentification::vAtualizaBola(SSL_DetectionFrame frameDeteccao, int nBola)
+void systemidentification::vUpdateBall(SSL_DetectionFrame frameDeteccao, int nBola)
 {
     const SSL_DetectionBall & bola = frameDeteccao.balls(nBola);
     Bola blBola;
@@ -525,7 +536,7 @@ void systemidentification::vAtualizaBola(SSL_DetectionFrame frameDeteccao, int n
     futbolEnvironment->vSetaBola(&blBola);
 }
 
-void systemidentification::vAtualizaAliado(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo)
+void systemidentification::vUpdateAlly(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo)
 {
     SSL_DetectionRobot roboAliado;
     timeAtual == timeAzul ? roboAliado = frameDeteccao.robots_blue(nRobo) : roboAliado = frameDeteccao.robots_yellow(nRobo);
@@ -594,7 +605,7 @@ void systemidentification::vAtualizaAliado(SSL_DetectionFrame frameDeteccao, Tim
     }
 }
 
-void systemidentification::vAtualizaOponente(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo)
+void systemidentification::vUpdateOpponent(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo)
 {
     SSL_DetectionRobot roboAdversario;
     //Se o nosso time é o azul devemos pegar os robos amarelos e vice-versa
@@ -624,7 +635,7 @@ void systemidentification::vAtualizaOponente(SSL_DetectionFrame frameDeteccao, T
     }
 }
 
-void systemidentification::vAtualizaGeometria(SSL_GeometryData frameGeometria, bool &tamanhoCampoMudou)
+void systemidentification::vUpdateGeometry(SSL_GeometryData frameGeometria, bool &tamanhoCampoMudou)
 {
     const SSL_GeometryFieldSize& geometriaCampo = frameGeometria.field();
     const google::protobuf::RepeatedPtrField<SSL_FieldCicularArc>& arcosCampo = geometriaCampo.field_arcs();
@@ -674,7 +685,7 @@ void systemidentification::vAtualizaGeometria(SSL_GeometryData frameGeometria, b
         ui->startButton->setEnabled(true);
 }
 
-void systemidentification::vConectarRede()
+void systemidentification::vConnectNetwork()
 {
     ui->connectVision->setText(QStringLiteral("Disconnect"));
 
@@ -686,24 +697,24 @@ void systemidentification::vConectarRede()
     udpSSLVision->setMulticastInterface(ifInterfaceLocal.at(ui->networkInterfaceBox->currentIndex()));
     udpSSLVision->joinMulticastGroup(haEnderecoGrupoVisao);
 
-    connect(udpSSLVision, &QUdpSocket::readyRead, this, &systemidentification::vProcessaVisao);
+    connect(udpSSLVision, &QUdpSocket::readyRead, this, &systemidentification::vProcessVision);
 
     ui->connectVision->disconnect(SIGNAL(clicked()));
-    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vDesconectarRede);
+    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vDisconnectNetwork);
 
     udpGrsim = new QUdpSocket(this);
     udpGrsim->bind(QHostAddress::AnyIPv4, 20011, QUdpSocket::ShareAddress);
     udpGrsim->setMulticastInterface(ifInterfaceLocal.at(ui->networkInterfaceBox->currentIndex()));
     udpGrsim->joinMulticastGroup(QHostAddress("127.0.0.1"));
 
-    if(grsimSimulador == nullptr)
-        grsimSimulador = new RoboFei_Simulator(udpGrsim, QHostAddress("127.0.0.1"), 20011);
+    if(grsimSimulator == nullptr)
+        grsimSimulator = new RoboFei_Simulator(udpGrsim, QHostAddress("127.0.0.1"), 20011);
 
     ui->startButton->setEnabled(true);
     ui->stopButton->setEnabled(true);
 }
 
-void systemidentification::vDesconectarRede()
+void systemidentification::vDisconnectNetwork()
 {
     ui->connectVision->setText("Connect");
 
@@ -713,13 +724,13 @@ void systemidentification::vDesconectarRede()
     udpGrsim->close();
 
     ui->connectVision->disconnect(SIGNAL(clicked()));
-    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vConectarRede);
+    connect(ui->connectVision, &QPushButton::clicked, this, &systemidentification::vConnectNetwork);
 
     ui->startButton->setEnabled(false);
     ui->stopButton->setEnabled(false);
 }
 
-void systemidentification::vProcessaVisao()
+void systemidentification::vProcessVision()
 {
     while(udpSSLVision->hasPendingDatagrams())
     {
@@ -733,11 +744,11 @@ void systemidentification::vProcessaVisao()
 
         RoboController.addVision(sslvision);
 
-        vAtualizaCampo();
+        vUpdateField();
     }
 }
 
-void systemidentification::vConectarSerialPort(const ConfiguracaoRadio &ConfiguracoesRadio)
+void systemidentification::vConnectSerialPort(const ConfiguracaoRadio &ConfiguracoesRadio)
 {
     rdRadio->setConfig(ConfiguracoesRadio);
 
@@ -746,38 +757,38 @@ void systemidentification::vConectarSerialPort(const ConfiguracaoRadio &Configur
         bool bRadioConectado = rdRadio->configureSerialPort();
 
         if(bRadioConectado == false)
-            vTrataErroRadio(rdRadio->serial->errorString());
+            vHandleRadioError(rdRadio->serial->errorString());
         else
         {
-            vTrataErroRadio(QStringLiteral("Connected"));
+            vHandleRadioError(QStringLiteral("Connected"));
         }
     }
     else
     {
         rdRadio->closePort();
-        vTrataErroRadio(QStringLiteral("Disconnected"));
+        vHandleRadioError(QStringLiteral("Disconnected"));
     }
 }
 
-void systemidentification::vTrataErroRadio(const QString &strErro)
+void systemidentification::vHandleRadioError(const QString &strErro)
 {
     ui->statusBar->showMessage(strErro, 5000);//Mostra o erro durante 5 segundos
 
     if(strErro == QLatin1String("Connected"))
     {
         disconnect(ui->connectRadio, SIGNAL(clicked()), nullptr, nullptr );
-        connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vDesconectarRadio);
+        connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vDisconnectRadio);
         ui->connectRadio->setText(QStringLiteral("Disconnect"));
     }
     else if(strErro == QLatin1String("Disconnected"))
     {
         disconnect(ui->connectRadio, SIGNAL(clicked()), nullptr, nullptr );
-        connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vConectarRadio );
+        connect(ui->connectRadio, &QPushButton::clicked, this, &systemidentification::vConnectRadio );
         ui->connectRadio->setText(QStringLiteral("Connect"));
     }
 }
 
-void systemidentification::vTrataErroPacote(ErrorCode erro)
+void systemidentification::vHandlePacketError(ErrorCode erro)
 {
     switch (erro)
     {
@@ -812,7 +823,7 @@ void systemidentification::vTrataErroPacote(ErrorCode erro)
     }
 }
 
-void systemidentification::vAtualizaPortas()
+void systemidentification::vUpdateSerialPorts()
 {
     ui->serialPortBox->clear();
 
@@ -824,7 +835,7 @@ void systemidentification::vAtualizaPortas()
     }
 }
 
-void systemidentification::vConectarRadio()
+void systemidentification::vConnectRadio()
 {
     ConfiguracaoRadio configRadio;
 
@@ -837,19 +848,19 @@ void systemidentification::vConectarRadio()
     configRadio.stopBits = QSerialPort::StopBits::OneStop;
     configRadio.localEchoEnabled = false;
 
-    vConectarSerialPort(configRadio);
+    vConnectSerialPort(configRadio);
 }
 
-void systemidentification::vDesconectarRadio()
+void systemidentification::vDisconnectRadio()
 {
     ConfiguracaoRadio configRadio;
 
     configRadio.bConectar = false;
 
-    vConectarSerialPort(configRadio);
+    vConnectSerialPort(configRadio);
 }
 
-void systemidentification::vRecebeDadosSerialPort()
+void systemidentification::vGetSerialPortData()
 {
     QByteArray PacoteRecebido;
     ErrorCode erro;
@@ -860,7 +871,7 @@ void systemidentification::vRecebeDadosSerialPort()
     {
         PacoteRecebido.clear();
 
-        vTrataErroPacote(erro);
+        vHandlePacketError(erro);
 
         return;
     }
@@ -891,7 +902,7 @@ void systemidentification::vRecebeDadosSerialPort()
 
 }
 
-void systemidentification::vConfiguraGrafico(QString _velocidade, QString _unidade, QCustomPlot *customPlot)
+void systemidentification::vConfigurePlots(QString _velocidade, QString _unidade, QCustomPlot *customPlot)
 {
     // add two new graphs and set their look:
     customPlot->addGraph();
@@ -943,7 +954,7 @@ void systemidentification::vConfiguraGrafico(QString _velocidade, QString _unida
     customPlot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom | QCP::iSelectPlottables);
 }
 
-void systemidentification::vAtualizaGraficos()
+void systemidentification::vUpdatePlots()
 {
     QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
 
@@ -956,9 +967,9 @@ void systemidentification::vAtualizaGraficos()
         outW *= dRotacaoMaximoRobo/100;
     }
 
-    if((ui->signalPRBS->isChecked() || ui->signalGBN->isChecked()) && tmrAmostragem->isActive())
+    if((ui->signalPRBS->isChecked() || ui->signalGBN->isChecked()) && tmrSampleData->isActive())
     {
-        double tempo = tempoReal.nsecsElapsed()/1e9;
+        double tempo = timestampTimer.nsecsElapsed()/1e9;
 
         if((outCurrentOutput == X && ui->individualExcitation->isChecked() ) || ui->simultaneousExcitation->isChecked())
         {
@@ -979,7 +990,7 @@ void systemidentification::vAtualizaGraficos()
         }
 
     }
-    else if(ui->signalStep->isChecked() && tmrAmostragem->isActive())
+    else if(ui->signalStep->isChecked() && tmrSampleData->isActive())
     {
         if(outCurrentOutput == X)
         {
@@ -1012,7 +1023,7 @@ void systemidentification::vAtualizaGraficos()
             }
         }
     }
-    else if(ui->signalSine->isChecked() && tmrAmostragem->isActive())
+    else if(ui->signalSine->isChecked() && tmrSampleData->isActive())
     {
         if(outCurrentOutput == X)
         {
@@ -1040,7 +1051,7 @@ void systemidentification::vAtualizaGraficos()
     ui->qcpPlotW->replot();
 }
 
-void systemidentification::vResetaGraficos()
+void systemidentification::vResetPlots()
 {
     // Reset data
     QVector<double> auxData;
@@ -1056,9 +1067,9 @@ void systemidentification::vResetaGraficos()
     ui->qcpPlotW->graph(1)->setData(auxData, auxData);
 }
 
-void systemidentification::vSalvar()
+void systemidentification::vSaveData()
 {
-    tmrAmostragem->stop();
+    tmrSampleData->stop();
     QMessageBox msgBox;
     msgBox.setText("Finished data acquisition.");
     msgBox.setInformativeText("Would you like to save?");
@@ -1078,7 +1089,7 @@ void systemidentification::vSalvar()
     }
 }
 
-void systemidentification::vAbrirArquivos(QString fileName, QFile &file)
+void systemidentification::vOpenFiles(QString fileName, QFile &file)
 {
     if(!file.isOpen())
     {
@@ -1090,7 +1101,7 @@ void systemidentification::vAbrirArquivos(QString fileName, QFile &file)
     }
 }
 
-void systemidentification::vSalvarDados(QString dados, QFile &file)
+void systemidentification::vSaveData(QString dados, QFile &file)
 {
     if(file.isOpen())
     {
@@ -1103,7 +1114,7 @@ void systemidentification::vSalvarDados(QString dados, QFile &file)
     }
 }
 
-void systemidentification::vPreencherParametros(QString path)
+void systemidentification::vFillSignalParameters(QString path)
 {
     QFile fileParameters;
 
@@ -1136,7 +1147,7 @@ void systemidentification::vPreencherParametros(QString path)
         signal = "Step";
         linAmp = QString::number(ui->STEPlinearAmplitudeBox->value());
         angAmp = QString::number(ui->STEPangularAmplitudeBox->value());
-        extraParam = "Initial Position(x,y): (" + QString::number(vt2dPosicaoInicial.x()) + "," + QString::number(vt2dPosicaoInicial.y()) + ")" + "\n";
+        extraParam = "Initial Position(x,y): (" + QString::number(vt2dInitialPosition.x()) + "," + QString::number(vt2dInitialPosition.y()) + ")" + "\n";
     }
     else if(ui->signalSine->isChecked())
     {
@@ -1151,21 +1162,21 @@ void systemidentification::vPreencherParametros(QString path)
                  "Angular Amplitude: " + angAmp + angUni + "\n" +
                  extraParam;
 
-    vAbrirArquivos(path + "DataParameters.txt", fileParameters);
-    vSalvarDados(parametros, fileParameters);
+    vOpenFiles(path + "DataParameters.txt", fileParameters);
+    vSaveData(parametros, fileParameters);
 }
 
 void systemidentification::on_startButton_clicked()
 {
     ui->saveButton->setEnabled(false);
 
-    dadosX = dadosY = "Time(s);Vsent(m/s);VMeasured(m/s);PosX(m);PosY(m)\n";
-    dadosW = "Time(s);Vsent(rad/s);VMeasured(rad/s);Rotation(rad)\n";
+    dataX = dataY = "Time(s);Vsent(m/s);VMeasured(m/s);PosX(m);PosY(m)\n";
+    dataW = "Time(s);Vsent(rad/s);VMeasured(rad/s);Rotation(rad)\n";
 
-    vResetaGraficos();
+    vResetPlots();
     tempoAmostragem = ui->samplingTime->value();
-    tmrAmostragem->start(tempoAmostragem);
-    tempoReal.restart();
+    tmrSampleData->start(tempoAmostragem);
+    timestampTimer.restart();
     etmTeste.restart();
 
     if(ui->signalPRBS->isChecked())
@@ -1173,7 +1184,7 @@ void systemidentification::on_startButton_clicked()
         ui->pagePRBSParameters->setEnabled(false);
 
         outCurrentOutput = X;
-        contadorLedInterface = 0;
+        counterInterfaceLED = 0;
 
         prbsGenX->startPRBS();
         prbsGenY->startPRBS();
@@ -1182,7 +1193,7 @@ void systemidentification::on_startButton_clicked()
         if(ui->PRBSswitchingTimeBox->value() > 0)
         {
             tmrTimerPRBS->start(ui->PRBSswitchingTimeBox->value());
-            tmrAtualizaRobo->start(15);
+            tmrUpdateRobot->start(15);
             ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Running");
         }
         else
@@ -1192,9 +1203,9 @@ void systemidentification::on_startButton_clicked()
     {
         ui->pageStepParameter->setEnabled(false);
 
-        vt2dPosicaoInicial = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dPosicaoAtualRobo();
+        vt2dInitialPosition = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dPosicaoAtualRobo();
         outCurrentOutput = X;
-        contadorLedInterface = 0;
+        counterInterfaceLED = 0;
 
         ui->labelTminXValue->setText("0 ms");
         ui->labelTminYValue->setText("0 ms");
@@ -1203,7 +1214,7 @@ void systemidentification::on_startButton_clicked()
         fTStep = 0;
         tmrTimerStep->start(tempoAtualizacaoStep);
         futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vSetaDestino(QVector2D(1000,600));
-        tmrAtualizaRobo->start(15);
+        tmrUpdateRobot->start(15);
         ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Running");
     }
     else if(ui->signalGBN->isChecked())
@@ -1211,7 +1222,7 @@ void systemidentification::on_startButton_clicked()
         ui->pageGBNParameters->setEnabled(false);
 
         outCurrentOutput = X;
-        contadorLedInterface = 0;
+        counterInterfaceLED = 0;
 
         double probX = ui->GBNprobabilityBoxX->value(),
                probY = ui->GBNprobabilityBoxY->value(),
@@ -1223,7 +1234,7 @@ void systemidentification::on_startButton_clicked()
         gbnGenW->startGBN(nSamples, probW);
 
         tmrTimerGBN->start(ui->GBNSwitchingTimeBox->value());
-        tmrAtualizaRobo->start(15);
+        tmrUpdateRobot->start(15);
         ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Running");
     }
     else if(ui->signalSine->isChecked())
@@ -1231,11 +1242,11 @@ void systemidentification::on_startButton_clicked()
         ui->pageSineWaveParameters->setEnabled(false);
 
         outCurrentOutput = X;
-        contadorLedInterface = 0;
+        counterInterfaceLED = 0;
 
         dTSine = 0;
         tmrTimerSine->start(tempoAtualizacaoSeno);
-        tmrAtualizaRobo->start(15);
+        tmrUpdateRobot->start(15);
         ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Running");
     }
 }
@@ -1279,7 +1290,7 @@ void systemidentification::vGetStepValue()
         {
             outCurrentOutput = Y;
             fTStep = 0;
-            tempoReal.restart();
+            timestampTimer.restart();
         }
 
 //        dCurrentOutputX = deslocamentoTotal.x() - deslocamentoRobo.x();
@@ -1297,7 +1308,7 @@ void systemidentification::vGetStepValue()
         {
             outCurrentOutput = W;
             fTStep = 0;
-            tempoReal.restart();
+            timestampTimer.restart();
         }
 
 //        dCurrentOutputY = deslocamentoTotal.y() - deslocamentoRobo.y();
@@ -1324,13 +1335,13 @@ void systemidentification::vGetStepValue()
             ui->saveButton->setEnabled(true);
             fTStep = 0;
 
-            vSalvar();
+            vSaveData();
         }
     }break;
 
     default://None
     {
-        tmrAtualizaRobo->stop();
+        tmrUpdateRobot->stop();
     }
         break;
     }
@@ -1367,7 +1378,7 @@ void systemidentification::vGetSineValue()
         {
             outCurrentOutput = Y;
             dTSine = 0;
-            tempoReal.restart();
+            timestampTimer.restart();
         }
     }break;
 
@@ -1381,7 +1392,7 @@ void systemidentification::vGetSineValue()
         {
             outCurrentOutput = W;
             dTSine = 0;
-            tempoReal.restart();
+            timestampTimer.restart();
         }
     }break;
 
@@ -1395,7 +1406,7 @@ void systemidentification::vGetSineValue()
         {
             outCurrentOutput = None;
 
-            tmrAtualizaRobo->stop();
+            tmrUpdateRobot->stop();
             tmrTimerSine->stop();
 
             dCurrentOutputX = 0;
@@ -1407,7 +1418,7 @@ void systemidentification::vGetSineValue()
             ui->saveButton->setEnabled(true);
             dTSine = 0;
 
-            vSalvar();
+            vSaveData();
         }
     }break;
 
@@ -1452,7 +1463,7 @@ void systemidentification::vAtualizaRobo()
     simRobo.id = robo;
     simRobo.wheelsspeed = false;
 
-    grsimSimulador->send_packet(grsimSimulador->create_packet(simRobo,futbolEnvironment->CorTime));
+    grsimSimulator->send_packet(grsimSimulator->create_packet(simRobo,futbolEnvironment->CorTime));
 }
 
 void systemidentification::vAmostrar()
@@ -1469,26 +1480,26 @@ void systemidentification::vAmostrar()
     }
     QVector3D velEnviada(dCurrentOutputX*fatorX, dCurrentOutputY*fatorY, dCurrentOutputW*fatorW);
 
-    float tempo = tempoReal.nsecsElapsed()/1e9;
+    float tempo = timestampTimer.nsecsElapsed()/1e9;
 
     if(ui->signalGBN->isChecked() || ui->signalPRBS->isChecked())
     {
         if((outCurrentOutput == X && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
         {
-            dadosX  += QString::number(tempo) + ";" + QString::number(velEnviada.x()) + ";" + QString::number(velRobo.x()) + ";" +
+            dataX  += QString::number(tempo) + ";" + QString::number(velEnviada.x()) + ";" + QString::number(velRobo.x()) + ";" +
                     QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
         }
 
         if((outCurrentOutput == Y && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
         {
-            dadosY  += QString::number(tempo) + ";" + QString::number(velEnviada.y()) + ";" + QString::number(velRobo.y()) + ";" +
+            dataY  += QString::number(tempo) + ";" + QString::number(velEnviada.y()) + ";" + QString::number(velRobo.y()) + ";" +
                     QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
 
         }
 
         if((outCurrentOutput == W && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
         {
-            dadosW  += QString::number(tempo) + ";" + QString::number(velEnviada.z()) + ";" + QString::number(velRobo.z()) + ";" +
+            dataW  += QString::number(tempo) + ";" + QString::number(velEnviada.z()) + ";" + QString::number(velRobo.z()) + ";" +
                     QString::number(anguloRobo) + "\n";
         }
 
@@ -1497,17 +1508,17 @@ void systemidentification::vAmostrar()
     {
         if(outCurrentOutput == X)
         {
-            dadosX  += QString::number(tempo) + ";" + QString::number(velEnviada.x()) + ";" + QString::number(velRobo.x()) + ";" +
+            dataX  += QString::number(tempo) + ";" + QString::number(velEnviada.x()) + ";" + QString::number(velRobo.x()) + ";" +
                     QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
         }
         else if(outCurrentOutput == Y)
         {
-            dadosY  += QString::number(tempo) + ";" + QString::number(velEnviada.y()) + ";" + QString::number(velRobo.y()) + ";" +
+            dataY  += QString::number(tempo) + ";" + QString::number(velEnviada.y()) + ";" + QString::number(velRobo.y()) + ";" +
                     QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
         }
         else if(outCurrentOutput == W)
         {
-            dadosW  += QString::number(tempo) + ";" + QString::number(velEnviada.z()) + ";" + QString::number(velRobo.z()) + ";" +
+            dataW  += QString::number(tempo) + ";" + QString::number(velEnviada.z()) + ";" + QString::number(velRobo.z()) + ";" +
                     QString::number(anguloRobo) + "\n";
         }
     }
@@ -1526,8 +1537,8 @@ void systemidentification::on_stopButton_clicked()
     tmrTimerPRBS->stop();
     tmrTimerStep->stop();
     tmrTimerGBN->stop();
-    tmrAtualizaRobo->stop();
-    tmrAmostragem->stop();
+    tmrUpdateRobot->stop();
+    tmrSampleData->stop();
 
     //Re-enable the parameters
     if(ui->signalPRBS->isChecked())
@@ -1636,7 +1647,7 @@ void systemidentification::vGetIndividualPRBS()
         if(dCurrentOutputX <= -900)
         {
             outCurrentOutput = Y;
-            tempoReal.restart();
+            timestampTimer.restart();
         }
     }break;
 
@@ -1649,7 +1660,7 @@ void systemidentification::vGetIndividualPRBS()
         if(dCurrentOutputY <= -900)
         {
             outCurrentOutput = W;
-            tempoReal.restart();
+            timestampTimer.restart();
         }
     }break;
 
@@ -1662,7 +1673,7 @@ void systemidentification::vGetIndividualPRBS()
         if(dCurrentOutputW <= -900)
         {
             outCurrentOutput = None;
-            tmrAtualizaRobo->stop();
+            tmrUpdateRobot->stop();
             tmrTimerPRBS->stop();
             dCurrentOutputX = 0;
             dCurrentOutputY = 0;
@@ -1671,7 +1682,7 @@ void systemidentification::vGetIndividualPRBS()
             ui->pageStepParameter->setEnabled(true);
             ui->saveButton->setEnabled(true);
 
-            vSalvar();
+            vSaveData();
         }
     }break;
 
@@ -1695,7 +1706,7 @@ void systemidentification::vGetSimultaneousPRBS()
     {
         outCurrentOutput = None;
         tmrTimerPRBS->stop();
-        tmrAtualizaRobo->stop();
+        tmrUpdateRobot->stop();
         dCurrentOutputX = 0;
         dCurrentOutputY = 0;
         dCurrentOutputW = 0;
@@ -1703,7 +1714,7 @@ void systemidentification::vGetSimultaneousPRBS()
         ui->pagePRBSParameters->setEnabled(true);
         ui->saveButton->setEnabled(true);
 
-        vSalvar();
+        vSaveData();
     }
 }
 
@@ -1723,7 +1734,7 @@ void systemidentification::vGetIndividualGBN()
         if(dCurrentOutputX <= -900)
         {
             outCurrentOutput = Y;
-            tempoReal.restart();
+            timestampTimer.restart();
         }
     }break;
 
@@ -1736,7 +1747,7 @@ void systemidentification::vGetIndividualGBN()
         if(dCurrentOutputY <= -900)
         {
             outCurrentOutput = W;
-            tempoReal.restart();
+            timestampTimer.restart();
         }
     }break;
 
@@ -1749,7 +1760,7 @@ void systemidentification::vGetIndividualGBN()
         if(dCurrentOutputW <= -900)
         {
             outCurrentOutput = None;
-            tmrAtualizaRobo->stop();
+            tmrUpdateRobot->stop();
             tmrTimerGBN->stop();
             dCurrentOutputX = 0;
             dCurrentOutputY = 0;
@@ -1758,7 +1769,7 @@ void systemidentification::vGetIndividualGBN()
             ui->pageStepParameter->setEnabled(true);
             ui->saveButton->setEnabled(true);
 
-            vSalvar();
+            vSaveData();
         }
     }break;
 
@@ -1782,7 +1793,7 @@ void systemidentification::vGetSimultaneousGBN()
     {
         outCurrentOutput = None;
         tmrTimerGBN->stop();
-        tmrAtualizaRobo->stop();
+        tmrUpdateRobot->stop();
         dCurrentOutputX = 0;
         dCurrentOutputY = 0;
         dCurrentOutputW = 0;
@@ -1790,7 +1801,7 @@ void systemidentification::vGetSimultaneousGBN()
         ui->pageGBNParameters->setEnabled(true);
         ui->saveButton->setEnabled(true);
 
-        vSalvar();
+        vSaveData();
     }
 }
 
@@ -1822,19 +1833,19 @@ void systemidentification::on_saveButton_clicked()
 {
     QString fileName = QFileDialog::getSaveFileName(this, "Save data", "Data_", "CSV files (.csv)");
 
-    vAbrirArquivos(fileName+"X.csv", fileX);
-    vAbrirArquivos(fileName+"Y.csv", fileY);
-    vAbrirArquivos(fileName+"W.csv", fileW);
-    vSalvarDados(dadosX, fileX);
-    vSalvarDados(dadosY, fileY);
-    vSalvarDados(dadosW, fileW);
+    vOpenFiles(fileName+"X.csv", fileX);
+    vOpenFiles(fileName+"Y.csv", fileY);
+    vOpenFiles(fileName+"W.csv", fileW);
+    vSaveData(dataX, fileX);
+    vSaveData(dataY, fileY);
+    vSaveData(dataW, fileW);
 
     fileName.remove("Data_");
     ui->qcpPlotX->savePng(fileName+"XGraph.png");
     ui->qcpPlotY->savePng(fileName+"YGraph.png");
     ui->qcpPlotW->savePng(fileName+"WGraph.png");
 
-    vPreencherParametros(fileName);
+    vFillSignalParameters(fileName);
 }
 
 
@@ -1904,4 +1915,53 @@ void systemidentification::on_signalSine_clicked(bool checked)
         ui->toolSignals->setItemEnabled(3, false);
         ui->toolSignals->setItemEnabled(4, true);
     }
+}
+
+void systemidentification::on_createModel_clicked()
+{
+    QString matlabRuntDir = QFileDialog::getExistingDirectory(this, tr("Select MATLAB Runtime folder: ../MATLAB/R2019a/"),
+                                                    QDir::currentPath(),
+                                                    QFileDialog::ShowDirsOnly);
+    QString matlabAppDir =  QFileDialog::getOpenFileName(this, tr("Select the System Identification App script (.sh)"),
+                                                    QDir::currentPath());
+
+    QString warningString = "";
+    QMessageBox msgBox;
+
+    if(!matlabRuntDir.isEmpty() && !matlabAppDir.isEmpty() &&
+       matlabAppDir.contains("ModelIdentificationApp.sh") && QDir(matlabRuntDir + "/runtime").exists() &&
+       !matlabAppThread.isRunning())
+    {
+        matlabAppDir += " " + matlabRuntDir;
+
+        matlabAppThread = QtConcurrent::run(runMATLABApp,matlabAppDir);
+    }
+    else if(matlabRuntDir.isEmpty())
+    {
+        warningString = "Couldn't open the app! MATLAB Runtime folder undefined.";
+    }
+    else if(matlabAppDir.isEmpty())
+    {
+        warningString = "Couldn't open the app! App folder undefined.";
+    }
+    else if(!matlabAppDir.contains("ModelIdentificationApp.sh"))
+    {
+        warningString = "The selected app script isn't correct. Please select the correct script!";
+    }
+    else if(!QDir(matlabRuntDir + "/runtime").exists())
+    {
+        warningString = "The selected MATLAB Runtime folder doesn't contain the MATLAB Runtime. Please select the correct folder!";
+    }
+    else
+    {
+        warningString = "App is already running.";
+    }
+
+    if(!warningString.isEmpty())
+    {
+        msgBox.setText(warningString);
+        msgBox.setIcon(QMessageBox::Warning);
+        msgBox.exec();
+    }
+
 }

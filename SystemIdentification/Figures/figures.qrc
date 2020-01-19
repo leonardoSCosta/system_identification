@@ -38,10 +38,10 @@
         <file>configuracoes.png</file>
         <file>connect.png</file>
         <file>Ident.png</file>
-        <file>plotter.png</file>
         <file>refresh.png</file>
         <file>salvar.png</file>
         <file>ssl.png</file>
+        <file>matlabicon_256.png</file>
     </qresource>
     <qresource prefix="/"/>
 </RCC>
