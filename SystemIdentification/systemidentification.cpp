@@ -685,6 +685,36 @@ void systemidentification::vUpdateGeometry(SSL_GeometryData frameGeometria, bool
         ui->startButton->setEnabled(true);
 }
 
+QString systemidentification::strCheckMatlabRuntimeFolder()
+{
+    QString warningString = "";
+
+    if(matlabRuntDir.isEmpty())
+    {
+        warningString = "Warning! MATLAB Runtime folder undefined!";
+    }
+    else if(!QDir(matlabRuntDir + "/runtime").exists())
+    {
+        warningString = "The selected MATLAB Runtime folder doesn't contain the MATLAB Runtime. Please select the correct folder!";
+    }
+    return warningString;
+}
+
+QString systemidentification::strCheckMatlabAppFolder()
+{
+    QString warningString = "";
+
+    if(matlabAppDir.isEmpty())
+    {
+        warningString = "Warning! App folder undefined!";
+    }
+    else if(!matlabAppDir.contains("ModelIdentificationApp.sh"))
+    {
+        warningString = "The selected app script isn't correct. Please select the correct script!";
+    }
+    return warningString;
+}
+
 void systemidentification::vConnectNetwork()
 {
     ui->connectVision->setText(QStringLiteral("Disconnect"));
@@ -1919,49 +1949,81 @@ void systemidentification::on_signalSine_clicked(bool checked)
 
 void systemidentification::on_createModel_clicked()
 {
-    QString matlabRuntDir = QFileDialog::getExistingDirectory(this, tr("Select MATLAB Runtime folder: ../MATLAB/R2019a/"),
-                                                    QDir::currentPath(),
-                                                    QFileDialog::ShowDirsOnly);
-    QString matlabAppDir =  QFileDialog::getOpenFileName(this, tr("Select the System Identification App script (.sh)"),
-                                                    QDir::currentPath());
+    if(matlabRuntDir.isEmpty())
+        matlabRuntDir = QFileDialog::getExistingDirectory(this, tr("Please select MATLAB Runtime folder: ../MATLAB/R2019a/"),
+                                                        QDir::currentPath(), QFileDialog::ShowDirsOnly);
+    if(matlabAppDir.isEmpty())
+        matlabAppDir =  QFileDialog::getOpenFileName(this, tr("Please select the System Identification App script (.sh)"),
+                                                        QDir::currentPath(),"*.sh");
 
-    QString warningString = "";
-    QMessageBox msgBox;
+    QString warningString = strCheckMatlabRuntimeFolder() + "\n\n" + strCheckMatlabAppFolder();
 
-    if(!matlabRuntDir.isEmpty() && !matlabAppDir.isEmpty() &&
-       matlabAppDir.contains("ModelIdentificationApp.sh") && QDir(matlabRuntDir + "/runtime").exists() &&
-       !matlabAppThread.isRunning())
+    if(warningString != "\n\n")
     {
-        matlabAppDir += " " + matlabRuntDir;
+        QMessageBox msgBox;
+        msgBox.setText(warningString);
+        msgBox.setIcon(QMessageBox::Warning);
+        msgBox.exec();
+        matlabRuntDir.clear();
+        matlabAppDir.clear();
+    }
 
-        matlabAppThread = QtConcurrent::run(runMATLABApp,matlabAppDir);
-    }
-    else if(matlabRuntDir.isEmpty())
+    if(!matlabRuntDir.isEmpty() && !matlabAppDir.isEmpty() && !matlabAppThread.isRunning())
     {
-        warningString = "Couldn't open the app! MATLAB Runtime folder undefined.";
-    }
-    else if(matlabAppDir.isEmpty())
-    {
-        warningString = "Couldn't open the app! App folder undefined.";
-    }
-    else if(!matlabAppDir.contains("ModelIdentificationApp.sh"))
-    {
-        warningString = "The selected app script isn't correct. Please select the correct script!";
-    }
-    else if(!QDir(matlabRuntDir + "/runtime").exists())
-    {
-        warningString = "The selected MATLAB Runtime folder doesn't contain the MATLAB Runtime. Please select the correct folder!";
+        QString openAppString = matlabAppDir + " " + matlabRuntDir;
+        matlabAppThread = QtConcurrent::run(runMATLABApp,openAppString);
     }
     else
     {
         warningString = "App is already running.";
     }
+}
+
+void systemidentification::on_setRuntimeFolder_clicked()
+{
+    matlabRuntDir = QFileDialog::getExistingDirectory(this, tr("Select MATLAB Runtime folder: ../MATLAB/R2019a/"),
+                                                    QDir::currentPath(),
+                                                    QFileDialog::ShowDirsOnly);
+
+    QString warningString = strCheckMatlabRuntimeFolder();
+    QMessageBox msgBox;
 
     if(!warningString.isEmpty())
     {
         msgBox.setText(warningString);
         msgBox.setIcon(QMessageBox::Warning);
-        msgBox.exec();
+        matlabAppDir.clear();
+
     }
+    else
+    {
+        msgBox.setText("Valid folder!");
+        msgBox.setIcon(QMessageBox::Information);
+    }
+    ui->runtimeFolder->setText(matlabRuntDir);
+    msgBox.exec();
+}
+
+void systemidentification::on_setMATLABAppFolder_clicked()
+{
+    matlabAppDir =  QFileDialog::getOpenFileName(this, tr("Select the System Identification App script (.sh)"),
+                                                    QDir::currentPath(),"*.sh");
+
+    QString warningString = strCheckMatlabAppFolder();
+    QMessageBox msgBox;
+
+    if(!warningString.isEmpty())
+    {
+        msgBox.setText(warningString);
+        msgBox.setIcon(QMessageBox::Warning);
+        matlabAppDir.clear();
+    }
+    else
+    {
+        msgBox.setText("Valid app!");
+        msgBox.setIcon(QMessageBox::Information);
+    }
+    ui->appFolder->setText(matlabAppDir);
+    msgBox.exec();
 
 }

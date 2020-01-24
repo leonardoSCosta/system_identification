@@ -60,6 +60,8 @@ private:
     QList<QString> strImages;
     QFuture<void> matlabAppThread;
 
+    QString matlabRuntDir;
+    QString matlabAppDir;
 
     QElapsedTimer etmFPS;
     QElapsedTimer etmTeste;
@@ -95,6 +97,8 @@ private:
     void vUpdateAlly(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);
     void vUpdateOpponent(SSL_DetectionFrame frameDeteccao, Time timeAtual, int nRobo);
     void vUpdateGeometry(SSL_GeometryData frameGeometria, bool &tamanhoCampoMudou);
+    QString strCheckMatlabRuntimeFolder();
+    QString strCheckMatlabAppFolder();
 
 private slots:
     void vConnectNetwork();
@@ -146,6 +150,10 @@ private slots:
     void on_radGrSim_clicked();
 
     void on_createModel_clicked();
+
+    void on_setRuntimeFolder_clicked();
+
+    void on_setMATLABAppFolder_clicked();
 
 public:
     double dCurrentOutputX, dCurrentOutputY, dCurrentOutputW;//Stores the current output signal
