@@ -397,12 +397,12 @@ void systemidentification::vUpdateField()
                 {
                     dist += futbolEnvironment->vtBufferPosRobosAliadosVisao[i].at(n).distanceToPoint(futbolEnvironment->vtBufferPosRobosAliadosVisao[i].at(n+1));
                 }
-                atbRoboAliado.dVelocidade  = dist/(iTamanhoBufferRobo-1) * dFPS * 1e-3;
+                atbRoboAliado.dVelocidade  = dist/(iTamanhoBufferRobo-1) * /*dFPS*/60 * 1e-3;
 
                 atbRoboAliado.vt2dVelocidade = atbRoboAliado.vt2dPosicaoAtual - atbRoboAliado.vt2dPosicaoAnterior;
                 atbRoboAliado.vt2dVelocidade.normalize();
                 atbRoboAliado.vt2dVelocidade *= atbRoboAliado.dVelocidade;
-                atbRoboAliado.vt2dVelocidade = decompoeVelocidadeRobo(atbRoboAliado.vt2dVelocidade, atbRoboAliado);
+//                atbRoboAliado.vt2dVelocidade = decompoeVelocidadeRobo(atbRoboAliado.vt2dVelocidade, atbRoboAliado);
 
                 futbolEnvironment->rbtRoboAliado[i]->vSetaRobo(atbRoboAliado);
             }

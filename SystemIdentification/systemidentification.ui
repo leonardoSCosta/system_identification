@@ -768,8 +768,8 @@ Wave</string>
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>398</width>
-                 <height>268</height>
+                 <width>238</width>
+                 <height>167</height>
                 </rect>
                </property>
                <attribute name="label">
@@ -944,8 +944,8 @@ Wave</string>
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>398</width>
-                 <height>268</height>
+                 <width>238</width>
+                 <height>211</height>
                 </rect>
                </property>
                <attribute name="label">
@@ -1182,8 +1182,8 @@ Wave</string>
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>398</width>
-                 <height>268</height>
+                 <width>383</width>
+                 <height>201</height>
                 </rect>
                </property>
                <attribute name="label">
@@ -1452,8 +1452,8 @@ Wave</string>
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>398</width>
-                 <height>268</height>
+                 <width>238</width>
+                 <height>108</height>
                 </rect>
                </property>
                <attribute name="label">
