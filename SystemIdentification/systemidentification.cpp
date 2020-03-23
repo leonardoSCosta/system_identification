@@ -989,6 +989,7 @@ void systemidentification::vUpdatePlots()
     QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
 
     double outX = dCurrentOutputX, outY = dCurrentOutputY, outW = dCurrentOutputW;
+    double tempo = 0;
 
     if(ui->radCampoReal->isChecked())
     {
@@ -999,77 +1000,48 @@ void systemidentification::vUpdatePlots()
 
     if((ui->signalPRBS->isChecked() || ui->signalGBN->isChecked()) && tmrSampleData->isActive())
     {
-        double tempo = timestampTimer.nsecsElapsed()/1e9;
-
-        if((outCurrentOutput == X && ui->individualExcitation->isChecked() ) || ui->simultaneousExcitation->isChecked())
-        {
-            ui->qcpPlotX->graph(0)->addData(tempo, outX);
-            ui->qcpPlotX->graph(1)->addData(tempo, velRobo.x());
-        }
-
-        if((outCurrentOutput == Y && ui->individualExcitation->isChecked() ) || ui->simultaneousExcitation->isChecked())
-        {
-            ui->qcpPlotY->graph(0)->addData(tempo, outY);
-            ui->qcpPlotY->graph(1)->addData(tempo, velRobo.y());
-        }
-
-        if((outCurrentOutput == W && ui->individualExcitation->isChecked() ) || ui->simultaneousExcitation->isChecked())
-        {
-            ui->qcpPlotW->graph(0)->addData(tempo, outW);
-            ui->qcpPlotW->graph(1)->addData(tempo, velRobo.z());
-        }
-
+        tempo = timestampTimer.nsecsElapsed()/1e9;
     }
     else if(ui->signalStep->isChecked() && tmrSampleData->isActive())
     {
-        if(outCurrentOutput == X)
-        {
-            ui->qcpPlotX->graph(0)->addData(fTStep, outX);
-            ui->qcpPlotX->graph(1)->addData(fTStep, velRobo.x());
+        tempo = dTStep;
 
-            if(velRobo.x()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminXValue->text() == "0 ms")
-            {
-                ui->labelTminXValue->setText( QString::number(fTStep*1e3-ui->STEPriseInstantBox->value()) + " ms");
-            }
+        if(velRobo.x()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminXValue->text() == "0 ms")
+        {
+            ui->labelTminXValue->setText( QString::number(dTStep*1e3-ui->STEPriseInstantBox->value()) + " ms");
         }
-        else if(outCurrentOutput == Y)
-        {
-            ui->qcpPlotY->graph(0)->addData(fTStep, outY);
-            ui->qcpPlotY->graph(1)->addData(fTStep, velRobo.y());
 
-            if(velRobo.y()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminYValue->text() == "0 ms")
-            {
-                ui->labelTminYValue->setText( QString::number(fTStep*1e3-ui->STEPriseInstantBox->value()) + " ms");
-            }
+        if(velRobo.y()/(0.632*ui->STEPlinearAmplitudeBox->value()) >= 1 && ui->labelTminYValue->text() == "0 ms")
+        {
+            ui->labelTminYValue->setText( QString::number(dTStep*1e3-ui->STEPriseInstantBox->value()) + " ms");
         }
-        else if(outCurrentOutput == W)
-        {
-            ui->qcpPlotW->graph(0)->addData(fTStep, outW);
-            ui->qcpPlotW->graph(1)->addData(fTStep, velRobo.z());
 
-            if(velRobo.z()/(0.632*ui->STEPangularAmplitudeBox->value()) >= 1 && ui->labelTminWValue->text() == "0 ms")
-            {
-                ui->labelTminWValue->setText( QString::number(fTStep*1e3-ui->STEPriseInstantBox->value()) + " ms");
-            }
+        if(velRobo.z()/(0.632*ui->STEPangularAmplitudeBox->value()) >= 1 && ui->labelTminWValue->text() == "0 ms")
+        {
+            ui->labelTminWValue->setText( QString::number(dTStep*1e3-ui->STEPriseInstantBox->value()) + " ms");
         }
     }
     else if(ui->signalSine->isChecked() && tmrSampleData->isActive())
     {
-        if(outCurrentOutput == X)
-        {
-            ui->qcpPlotX->graph(0)->addData(dTSine, outX);
-            ui->qcpPlotX->graph(1)->addData(dTSine, velRobo.x());
-        }
-        else if(outCurrentOutput == Y)
-        {
-            ui->qcpPlotY->graph(0)->addData(dTSine, outY);
-            ui->qcpPlotY->graph(1)->addData(dTSine, velRobo.y());
-        }
-        else if(outCurrentOutput == W)
-        {
-            ui->qcpPlotW->graph(0)->addData(dTSine, outW);
-            ui->qcpPlotW->graph(1)->addData(dTSine, velRobo.z());
-        }
+        tempo = dTSine;
+    }
+
+    if((outCurrentOutput == X && ui->individualExcitation->isChecked() ) || ui->simultaneousExcitation->isChecked())
+    {
+        ui->qcpPlotX->graph(0)->addData(tempo, outX);
+        ui->qcpPlotX->graph(1)->addData(tempo, velRobo.x());
+    }
+
+    if((outCurrentOutput == Y && ui->individualExcitation->isChecked() ) || ui->simultaneousExcitation->isChecked())
+    {
+        ui->qcpPlotY->graph(0)->addData(tempo, outY);
+        ui->qcpPlotY->graph(1)->addData(tempo, velRobo.y());
+    }
+
+    if((outCurrentOutput == W && ui->individualExcitation->isChecked() ) || ui->simultaneousExcitation->isChecked())
+    {
+        ui->qcpPlotW->graph(0)->addData(tempo, outW);
+        ui->qcpPlotW->graph(1)->addData(tempo, velRobo.z());
     }
 
     ui->qcpPlotX->rescaleAxes();
@@ -1241,7 +1213,7 @@ void systemidentification::on_startButton_clicked()
         ui->labelTminYValue->setText("0 ms");
         ui->labelTminWValue->setText("0 ms");
 
-        fTStep = 0;
+        dTStep = 0;
         tmrTimerStep->start(tempoAtualizacaoStep);
         futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vSetaDestino(QVector2D(1000,600));
         tmrUpdateRobot->start(15);
@@ -1295,86 +1267,16 @@ void systemidentification::vGetPRBSValue()
 
 void systemidentification::vGetStepValue()
 {
-    double linearAmp = ui->STEPlinearAmplitudeBox->value();
-    double angularAmp = ui->STEPangularAmplitudeBox->value();
-
-    fTStep += tempoAtualizacaoStep/1e3;
-//    QVector2D destinoRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dDestinoRobo(), // [mm]
-//              posicaoRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dPosicaoAtualRobo(), // [mm]
-//              deslocamentoTotal(qAbs( destinoRobo.x() - vt2dPosicaoInicial.x() ),
-//                                qAbs( destinoRobo.y() - vt2dPosicaoInicial.y() ) ),
-//              deslocamentoRobo( qAbs( posicaoRobo.x() - vt2dPosicaoInicial.x() ),
-//                                qAbs( posicaoRobo.y() - vt2dPosicaoInicial.y() ) );
-//    deslocamentoTotal /= 1e3; // [m]
-//    deslocamentoRobo  /= 1e3; // [m]
-
-    switch (outCurrentOutput)
+    if(ui->individualExcitation->isChecked())
     {
-    case X:
-    {
-        dCurrentOutputX = dGetStepValue(linearAmp);
-        dCurrentOutputY = 0;
-        dCurrentOutputW = 0;
-
-        if(dCurrentOutputX <= -900)
-        {
-            outCurrentOutput = Y;
-            fTStep = 0;
-            timestampTimer.restart();
-        }
-
-//        dCurrentOutputX = deslocamentoTotal.x() - deslocamentoRobo.x();
-//        dCurrentOutputX *= 40;
-//        qAbs(dCurrentOutputX) > 100 ? dCurrentOutputX = 100*qAbs(dCurrentOutputX)/dCurrentOutputX : dCurrentOutputX = dCurrentOutputX;
-    }break;
-
-    case Y:
-    {
-        dCurrentOutputX = 0;
-        dCurrentOutputY = dGetStepValue(linearAmp);
-        dCurrentOutputW = 0;
-
-        if(dCurrentOutputY <= -900)
-        {
-            outCurrentOutput = W;
-            fTStep = 0;
-            timestampTimer.restart();
-        }
-
-//        dCurrentOutputY = deslocamentoTotal.y() - deslocamentoRobo.y();
-//        dCurrentOutputY *= 40;
-//        qAbs(dCurrentOutputY) > 100 ? dCurrentOutputY = 100*qAbs(dCurrentOutputY)/dCurrentOutputY : dCurrentOutputY = dCurrentOutputY;
-
-    }break;
-
-    case W:
-    {
-        dCurrentOutputX = 0;
-        dCurrentOutputY = 0;
-        dCurrentOutputW = dGetStepValue(angularAmp);
-
-        if(dCurrentOutputW <= -900)
-        {
-            outCurrentOutput = None;
-            tmrTimerStep->stop();
-            dCurrentOutputX = 0;
-            dCurrentOutputY = 0;
-            dCurrentOutputW = 0;
-            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished Step Response");
-            ui->pageStepParameter->setEnabled(true);
-            ui->saveButton->setEnabled(true);
-            fTStep = 0;
-
-            vSaveData();
-        }
-    }break;
-
-    default://None
-    {
-        tmrUpdateRobot->stop();
+        vGetIndividualSTEP();
     }
-        break;
+    else if(ui->simultaneousExcitation->isChecked())
+    {
+        vGetSimultaneousSTEP();
     }
+
+
 }
 
 void systemidentification::vGetGBNValue()
@@ -1500,6 +1402,7 @@ void systemidentification::vAmostrar()
 {
     QVector3D velRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt3dPegaVelocidadeRobo();
     QVector2D posRobo = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->vt2dPosicaoAtualRobo();
+
     float anguloRobo  = futbolEnvironment->rbtRoboAliado[ui->robotID->value()]->atbRetornaRobo().rotation;
     double fatorX = 1, fatorY = 1, fatorW = 1;
 
@@ -1512,47 +1415,24 @@ void systemidentification::vAmostrar()
 
     float tempo = timestampTimer.nsecsElapsed()/1e9;
 
-    if(ui->signalGBN->isChecked() || ui->signalPRBS->isChecked())
+    if((outCurrentOutput == X && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
     {
-        if((outCurrentOutput == X && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
-        {
-            dataX  += QString::number(tempo) + ";" + QString::number(velEnviada.x()) + ";" + QString::number(velRobo.x()) + ";" +
-                    QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
-        }
-
-        if((outCurrentOutput == Y && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
-        {
-            dataY  += QString::number(tempo) + ";" + QString::number(velEnviada.y()) + ";" + QString::number(velRobo.y()) + ";" +
-                    QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
-
-        }
-
-        if((outCurrentOutput == W && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
-        {
-            dataW  += QString::number(tempo) + ";" + QString::number(velEnviada.z()) + ";" + QString::number(velRobo.z()) + ";" +
-                    QString::number(anguloRobo) + "\n";
-        }
-
-    }
-    else if(ui->signalSine->isChecked() || ui->signalStep->isChecked())
-    {
-        if(outCurrentOutput == X)
-        {
-            dataX  += QString::number(tempo) + ";" + QString::number(velEnviada.x()) + ";" + QString::number(velRobo.x()) + ";" +
-                    QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
-        }
-        else if(outCurrentOutput == Y)
-        {
-            dataY  += QString::number(tempo) + ";" + QString::number(velEnviada.y()) + ";" + QString::number(velRobo.y()) + ";" +
-                    QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
-        }
-        else if(outCurrentOutput == W)
-        {
-            dataW  += QString::number(tempo) + ";" + QString::number(velEnviada.z()) + ";" + QString::number(velRobo.z()) + ";" +
-                    QString::number(anguloRobo) + "\n";
-        }
+        dataX  += QString::number(tempo) + ";" + QString::number(velEnviada.x()) + ";" + QString::number(velRobo.x()) + ";" +
+                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
     }
 
+    if((outCurrentOutput == Y && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
+    {
+        dataY  += QString::number(tempo) + ";" + QString::number(velEnviada.y()) + ";" + QString::number(velRobo.y()) + ";" +
+                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+
+    }
+
+    if((outCurrentOutput == W && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
+    {
+        dataW  += QString::number(tempo) + ";" + QString::number(velEnviada.z()) + ";" + QString::number(velRobo.z()) + ";" +
+                QString::number(anguloRobo) + "\n";
+    }
 }
 
 void systemidentification::on_stopButton_clicked()
@@ -1634,11 +1514,11 @@ int systemidentification::iCalculaQuadrante(double _angulo)
 double systemidentification::dGetStepValue(double amplitude)
 {
     double out = 0;
-    if(fTStep > ui->STEPriseInstantBox->value()/1e3)//ms
+    if(dTStep > ui->STEPriseInstantBox->value()/1e3)//ms
     {
        out = amplitude;
     }
-    if(fTStep > ui->STEPmaximumTimeBox->value())
+    if(dTStep > ui->STEPmaximumTimeBox->value())
     {
         out = -950;
     }
@@ -1832,6 +1712,101 @@ void systemidentification::vGetSimultaneousGBN()
         ui->saveButton->setEnabled(true);
 
         vSaveData();
+    }
+}
+
+void systemidentification::vGetIndividualSTEP()
+{
+    double linearAmp = ui->STEPlinearAmplitudeBox->value();
+    double angularAmp = ui->STEPangularAmplitudeBox->value();
+
+    dTStep += tempoAtualizacaoStep/1e3;
+
+    switch (outCurrentOutput)
+    {
+    case X:
+    {
+        dCurrentOutputX = dGetStepValue(linearAmp);
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputX <= -900)
+        {
+            outCurrentOutput = Y;
+            dTStep = 0;
+            timestampTimer.restart();
+        }
+    }break;
+
+    case Y:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = dGetStepValue(linearAmp);
+        dCurrentOutputW = 0;
+
+        if(dCurrentOutputY <= -900)
+        {
+            outCurrentOutput = W;
+            dTStep = 0;
+            timestampTimer.restart();
+        }
+    }break;
+
+    case W:
+    {
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = dGetStepValue(angularAmp);
+
+        if(dCurrentOutputW <= -900)
+        {
+            outCurrentOutput = None;
+            tmrTimerStep->stop();
+            dCurrentOutputX = 0;
+            dCurrentOutputY = 0;
+            dCurrentOutputW = 0;
+            ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished Step Response");
+            ui->pageStepParameter->setEnabled(true);
+            ui->saveButton->setEnabled(true);
+            dTStep = 0;
+
+            vSaveData();
+        }
+    }break;
+
+    default://None
+    {
+        tmrUpdateRobot->stop();
+    }break;
+
+    }
+}
+
+void systemidentification::vGetSimultaneousSTEP()
+{
+    double linearAmp = ui->STEPlinearAmplitudeBox->value();
+    double angularAmp = ui->STEPangularAmplitudeBox->value();
+
+    dTStep += tempoAtualizacaoStep/1e3;
+    dCurrentOutputX = dGetStepValue(linearAmp);
+    dCurrentOutputY = dGetStepValue(linearAmp);
+    dCurrentOutputW = dGetStepValue(angularAmp);
+
+    if(dCurrentOutputX <= -900 && dCurrentOutputY <= -900 && dCurrentOutputW <= -900)
+    {
+        outCurrentOutput = None;
+        tmrTimerStep->stop();
+        dCurrentOutputX = 0;
+        dCurrentOutputY = 0;
+        dCurrentOutputW = 0;
+        ui->labelStatusIdent->setText(ui->labelStatusIdent->text().section(":", 0,0) + ": Finished Step Response");
+        ui->pageStepParameter->setEnabled(true);
+        ui->saveButton->setEnabled(true);
+        dTStep = 0;
+
+        vSaveData();
+
+        tmrUpdateRobot->stop();
     }
 }
 

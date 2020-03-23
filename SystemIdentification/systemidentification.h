@@ -171,7 +171,7 @@ private:
     QFile fileX, fileY, fileW;
     QString dataX, dataY, dataW;
 
-    float fTStep; //Stores the current step response time
+    double dTStep; //Stores the current step response time
     double dTSine; //Stores the current sine wave time
     QVector2D vt2dInitialPosition; // Posicao inicial do robo para calcular o deslocamento
 
@@ -185,6 +185,9 @@ private:
 
     void vGetIndividualGBN();
     void vGetSimultaneousGBN();
+
+    void vGetIndividualSTEP();
+    void vGetSimultaneousSTEP();
 
 public slots:
     void vGetPRBSValue();
