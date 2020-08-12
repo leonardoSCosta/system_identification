@@ -28,3 +28,18 @@ According to the research made, the best parameters for the test signals are:
         * <img src="https://render.githubusercontent.com/render/math?math=X = 0.3 m/s">
         * <img src="https://render.githubusercontent.com/render/math?math=Y = 0.3 m/s">
         * <img src="https://render.githubusercontent.com/render/math?math=\dot{\theta} = 1.25 rad/s">
+
+And the model parameters are:
+
+1. ARX:
+    * <img src="https://render.githubusercontent.com/render/math?math=n_a=6">
+    * <img src="https://render.githubusercontent.com/render/math?math=n_b=5">
+    * <img src="https://render.githubusercontent.com/render/math?math=n_k=6">
+2. ARMAX:
+    * <img src="https://render.githubusercontent.com/render/math?math=n_a=3">
+    * <img src="https://render.githubusercontent.com/render/math?math=n_b=2">
+    * <img src="https://render.githubusercontent.com/render/math?math=n_c=2">
+    * <img src="https://render.githubusercontent.com/render/math?math=n_k=5">
+3. Transfer Function (nummber of poles and zeros):
+    * <img src="https://render.githubusercontent.com/render/math?math=p=2">
+    * <img src="https://render.githubusercontent.com/render/math?math=z=0">
