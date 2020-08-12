@@ -9,3 +9,22 @@ Currently, this software only supports robots from the RoboFEI team, however, th
 to use with other teams robots.
 
 More details about the research made in order to build this software can be seen on [this repository](https://gitlab.com/leo_costa/ic_identificacao).
+
+# Parameters
+
+According to the research made, the best parameters for the test signals are:
+1. PRBS:
+    * <img src="https://render.githubusercontent.com/render/math?math=T_{b} = 250 ms">
+    * Amplitudes:
+        * <img src="https://render.githubusercontent.com/render/math?math=X = 0.3 m/s">
+        * <img src="https://render.githubusercontent.com/render/math?math=Y = 0.3 m/s">
+        * <img src="https://render.githubusercontent.com/render/math?math=\dot{\theta} = 1.25 rad/s">
+2. GBN:
+    * Probabilities:
+        * <img src="https://render.githubusercontent.com/render/math?math=X = 0.35">
+        * <img src="https://render.githubusercontent.com/render/math?math=Y = 0.35">
+        * <img src="https://render.githubusercontent.com/render/math?math=\dot{\theta} = 0.8">
+    * Amplitudes:
+        * <img src="https://render.githubusercontent.com/render/math?math=X = 0.3 m/s">
+        * <img src="https://render.githubusercontent.com/render/math?math=Y = 0.3 m/s">
+        * <img src="https://render.githubusercontent.com/render/math?math=\dot{\theta} = 1.25 rad/s">
