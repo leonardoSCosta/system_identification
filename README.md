@@ -12,7 +12,7 @@ More details about the research made in order to build this software can be seen
 
 # Parameters
 
-According to the research made, the best parameters for the test signals are:
+According to the [research](https://gitlab.com/leo_costa/ic_identificacao) made, the best parameters for the test signals are:
 1. PRBS:
     * <img src="https://render.githubusercontent.com/render/math?math=T_{b} = 250 ms">
     * Amplitudes:
