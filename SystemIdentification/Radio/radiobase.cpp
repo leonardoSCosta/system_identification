@@ -236,6 +236,8 @@ bool RadioBase::sendData(Atributos &robot/*QByteArray &encodedPacket*/)
 
     QDataStream stream(serial);
     stream << encodedPacket;
+    qDebug() << serial->errorString();
+    serial->clearError();
 
     //this->mutex_radio.unlock();
 
@@ -277,7 +279,7 @@ QByteArray RadioBase::encodePacket(QByteArray &packet)
     int packetsize = PREAMBLE_SIZE + packet.size() + 1;
     int packetlength = packetsize - 4;
     QByteArray encodedPacket;
-    encodedPacket.clear();
+    encodedPacket.resize(packetsize);
 
     //Preamble - Nordic RoboFei protocol v1.0
     encodedPacket[0] = INIT_DELIMITER; //delimiter

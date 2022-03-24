@@ -68,6 +68,7 @@ systemidentification::systemidentification(QWidget *parent) :
     fileX.close();
     fileY.close();
     fileW.close();
+    fileXYW.close();
     dataX = dataY = dataW = "";
 
     vConfigureUI();
@@ -724,8 +725,8 @@ void systemidentification::vConnectNetwork()
     QHostAddress haEnderecoGrupoVisao(ui->visionIP->text());
     udpSSLVision = new QUdpSocket(this);
     udpSSLVision->bind(QHostAddress::AnyIPv4, ui->visionPort->text().toInt(), QUdpSocket::ShareAddress);
-    udpSSLVision->setMulticastInterface(ifInterfaceLocal.at(ui->networkInterfaceBox->currentIndex()));
-    udpSSLVision->joinMulticastGroup(haEnderecoGrupoVisao);
+    udpSSLVision->joinMulticastGroup(haEnderecoGrupoVisao,
+                                     ifInterfaceLocal.at(ui->networkInterfaceBox->currentIndex()));
 
     connect(udpSSLVision, &QUdpSocket::readyRead, this, &systemidentification::vProcessVision);
 
@@ -1172,8 +1173,10 @@ void systemidentification::on_startButton_clicked()
 {
     ui->saveButton->setEnabled(false);
 
-    dataX = dataY = "Time(s);Vsent(m/s);VMeasured(m/s);PosX(m);PosY(m)\n";
-    dataW = "Time(s);Vsent(rad/s);VMeasured(rad/s);Rotation(rad)\n";
+//    dataX = dataY = "Time(s);Vsent(m/s);VMeasured(m/s);PosX(m);PosY(m)\n";
+//    dataW = "Time(s);Vsent(rad/s);VMeasured(rad/s);Rotation(rad)\n";
+    dataX = dataY = "Time(s);Vsent(m/s);VMeasured(m/s);PosX(m);PosY(m);Rotation(rad)\n";
+    dataW = "Time(s);Vsent(rad/s);VMeasured(rad/s);PosX(m);PosY(m);Rotation(rad)\n";
 
     vResetPlots();
     tempoAmostragem = ui->samplingTime->value();
@@ -1417,21 +1420,27 @@ void systemidentification::vAmostrar()
 
     if((outCurrentOutput == X && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
     {
+//        dataX  += QString::number(tempo) + ";" + QString::number(velEnviada.x()) + ";" + QString::number(velRobo.x()) + ";" +
+//                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
         dataX  += QString::number(tempo) + ";" + QString::number(velEnviada.x()) + ";" + QString::number(velRobo.x()) + ";" +
-                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + ";" + QString::number(anguloRobo) + "\n";
     }
 
     if((outCurrentOutput == Y && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
     {
+//        dataY  += QString::number(tempo) + ";" + QString::number(velEnviada.y()) + ";" + QString::number(velRobo.y()) + ";" +
+//                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
         dataY  += QString::number(tempo) + ";" + QString::number(velEnviada.y()) + ";" + QString::number(velRobo.y()) + ";" +
-                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + "\n";
+                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + ";" + QString::number(anguloRobo) + "\n";
 
     }
 
     if((outCurrentOutput == W && ui->individualExcitation->isChecked()) || ui->simultaneousExcitation->isChecked())
     {
+//        dataW  += QString::number(tempo) + ";" + QString::number(velEnviada.z()) + ";" + QString::number(velRobo.z()) + ";" +
+//                QString::number(anguloRobo) + "\n";
         dataW  += QString::number(tempo) + ";" + QString::number(velEnviada.z()) + ";" + QString::number(velRobo.z()) + ";" +
-                QString::number(anguloRobo) + "\n";
+                QString::number(posRobo.x()/1e3) + ";" + QString::number(posRobo.y()/1e3) + ";" + QString::number(anguloRobo) + "\n";
     }
 }
 
@@ -1841,6 +1850,7 @@ void systemidentification::on_saveButton_clicked()
     vOpenFiles(fileName+"X.csv", fileX);
     vOpenFiles(fileName+"Y.csv", fileY);
     vOpenFiles(fileName+"W.csv", fileW);
+
     vSaveData(dataX, fileX);
     vSaveData(dataY, fileY);
     vSaveData(dataW, fileW);

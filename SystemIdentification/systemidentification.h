@@ -168,7 +168,7 @@ private:
     QTimer *tmrSampleData;
     QElapsedTimer timestampTimer;
 
-    QFile fileX, fileY, fileW;
+    QFile fileX, fileY, fileW, fileXYW;
     QString dataX, dataY, dataW;
 
     double dTStep; //Stores the current step response time
