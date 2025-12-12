@@ -236,7 +236,7 @@ bool RadioBase::sendData(Atributos &robot/*QByteArray &encodedPacket*/)
 
     QDataStream stream(serial);
     stream << encodedPacket;
-    qDebug() << serial->errorString();
+    // qDebug() << serial->errorString();
     serial->clearError();
 
     //this->mutex_radio.unlock();
@@ -309,184 +309,46 @@ QByteArray RadioBase::encodePacket(QByteArray &packet)
 
 QByteArray RadioBase::RadioPacketize(Atributos &robot)
 {
+    QByteArray data_pack = QByteArray(PKT_SIZE, '\0');
 
-    QByteArray data_pack;
-    data_pack.resize(16);
+    data_pack[PKT_BEGIN_P] = PKT_BEGIN;
+    data_pack[PKT_END_P] = PKT_END;
+    data_pack[PKT_COUNTER_P] = robot.radiotx_counter++;
+    data_pack[FEEDBACK_P] = PKT_REQUEST_FEEDBACK; // sync_radio
 
-    //Insert the begin and end bytes into the packet. A simple safety measure against interference
-    data_pack[0]=0x62;
-    data_pack[15]=0x65;
-    //packet counter
-    data_pack[7]=robot.radiotx_counter++;
+    data_pack[ROLLER_V_P] = (unsigned char)robot.cmd_rollerspd;
+    data_pack[ID_P] = (unsigned char)robot.id;
+    data_pack[VX_P] = (unsigned char)robot.cmd_vx;
+    data_pack[VY_P] = (unsigned char)robot.cmd_vy;
+    data_pack[VW_P] = (unsigned char)robot.cmd_w;
 
-//    if (robot.radiotx_counter %2)
-    //Mandar 0x80 faz com que o robo retorne pacotes
-    data_pack[8]=0x80;//sync_radio
-//    else
-//        data_pack[8]=0x00;//sync_radio
+    qint8 kickByte = 0;
+    const quint8 minKick = 0, maxKick = 100;
 
-    if(robot.roller == true)
-    data_pack[10]=(unsigned char)robot.cmd_rollerspd; //roller_spd
-
-    data_pack[1]=(unsigned char)robot.id;//robot id
-    data_pack[5]=(unsigned char)robot.cmd_avgspd;
-
-    if (robot.hw_version == v2013)
+    if (robot.kick == KICK_NONE)
     {
-        data_pack[2]=(unsigned char)qCeil(robot.cmd_vx);
-        data_pack[3]=(unsigned char)qCeil(robot.cmd_vy);
-        data_pack[4]=(unsigned char)qCeil(robot.cmd_w);
+        kickByte = 0;
     }
     else
     {
-        data_pack[2]=(unsigned char)robot.cmd_r;
-        data_pack[3]=(unsigned char)robot.cmd_rho;
-        data_pack[4]=(unsigned char)robot.cmd_theta;
+        if (robot.kick == KICK_CUSTOM)
+            kickByte |= DIRECT_KICK_bit;
+        else if (robot.kick == CHIP_KICK_CUSTOM)
+            kickByte |= CHIP_KICK_bit;
+
+        kickByte = kickByte |
+                   (KICK_STRENGTH_MASK &
+                    qMax(qMin((quint8)robot.kickStrength, maxKick), minKick));
     }
+    data_pack[KICK_CFG_P] = kickByte;
 
-    //roller//PACOTE NOVO
-    if (robot.roller) data_pack[6]=0x40;
-    else data_pack[6] = 0x00;
-
-
-    //kick
-    if(robot.kick == KICK_NONE)
-    {
-        u_int8_t temp = 0x00;
-        if(robot.roller)
-        {
-            temp = temp | 0x40;
-        }
-        data_pack[6]=temp;
-    }
-
-    else if (robot.kick == KICK_STRONG)
-    {
-        u_int8_t temp = 0x00;
-        if(robot.roller)
-        {
-            temp = temp | 0x40;
-        }
-
-        data_pack[6] = (temp | 0x04);
-    }
-
-    else if (robot.kick == KICK_CUSTOM)
-    {
-        u_int8_t temp = 0x00;
-        if(robot.roller)
-        {
-            temp = temp | 0x40;
-        }
-
-        data_pack[6] = (temp | 0x02);
-    }
-
-    else if (robot.kick == KICK_SOFT)
-    {
-        u_int8_t temp = 0x00;
-        if(robot.roller)
-        {
-            temp = temp | 0x40;
-        }
-
-        data_pack[6] = (temp | 0x01);
-    }
-
-    //chip kick
-    else if (robot.kick == CHIP_KICK_STRONG)
-    {
-        u_int8_t temp = 0x00;
-        if(robot.roller)
-        {
-            temp = temp | 0x40;
-        }
-
-        data_pack[6] = (temp | 0x20);
-    }
-
-    else if (robot.kick == CHIP_KICK_CUSTOM)
-    {
-        u_int8_t temp = 0x00;
-        if(robot.roller)
-        {
-            temp = temp | 0x40;
-        }
-
-        data_pack[6] = (temp | 0x10);
-    }
-
-    else if (robot.kick == CHIP_KICK_SOFT)
-    {
-        u_int8_t temp = 0x00;
-        if(robot.roller)
-        {
-            temp = temp | 0x40;
-        }
-
-        data_pack[6] = (temp | 0x08);
-    }
-    //PACOTE NOVO
-
-
-//    //PACOTE VELHO
-
-//    if(robot.kick == KICK_STRONG)
-//        data_pack[6] =0x03;
-
-//    else if(robot.kick == KICK_CUSTOM)
-//        data_pack[6] =0x02;
-
-//    else if(robot.kick == KICK_SOFT)
-//        data_pack[6] =0x01;
-
-//    else if(robot.kick == CHIP_KICK_STRONG)
-//        data_pack[6] =0x0C;
-
-//    else if(robot.kick == CHIP_KICK_CUSTOM)
-//        data_pack[6] =0x08;
-
-//    else if(robot.kick == CHIP_KICK_SOFT)
-//        data_pack[6] =0x04;
-
-//    if(robot.roller)
-//        data_pack[6]= 0x30;
-
-//    //PACOTE VELHO
-
-
-
-    //directional kick
-    else if(robot.kick >= ANGLE_KICK_SOFT)
-    {
-        char temp=0;
-        //aqui o kickStrength terá a regiao do angulo a ser chutado e seu respectivo sinal
-        temp = robot.kickStrength;
-
-        temp = temp | robot.kick; /*mascara para definir o tipo do chute, utilizada para introduzir os
-                                           valores nos bits 4 e 3 da variavel temp*/
-        data_pack[6]=temp;
-
-    }
-
-
-    data_pack[9]=(unsigned char)robot.kickStrength;
-
-//    QByteArray temp_byte_1;
-//    temp_byte_1.clear();
-//    temp_byte_1.resize(4);
-
-//    temp_byte_1.setNum(robot.cmd_rho);
-    //Enviar 0 pois esta forma de enviar as velocidades nao e mais utilizada
-    data_pack[11] = '0';
-    data_pack[12] = '0';
-    data_pack[13] = '0';
-    data_pack[14] = '0';
-
+    // data_pack[THETA_LSB_P] = robot.theta & POSE_LOW_MASK;         // Theta LOW
+    // data_pack[THETA_MSB_P] = (robot.theta & POSE_HIGH_MASK) >> 8; // Theta HIGH
+    // data_pack[X_LSB_P] = robot.x & POSE_LOW_MASK;                 // X LOW
+    // data_pack[X_MSB_P] = (robot.x & POSE_HIGH_MASK) >> 8;         // X HIGH
+    // data_pack[Y_LSB_P] = robot.y & POSE_LOW_MASK;                 // Y LOW
+    // data_pack[Y_MSB_P] = (robot.y & POSE_HIGH_MASK) >> 8;         // Y HIGH
     data_pack = encodePacket(data_pack);
-
-
     return data_pack;
-
 }
 

@@ -65,6 +65,7 @@ private:
 
     QElapsedTimer etmFPS;
     QElapsedTimer etmTeste;
+    QElapsedTimer etmSpeed;
     QVector<int> iFPSCounter;
     QPixmap *pmFieldImage;
     drawMap *dmFieldPainter;

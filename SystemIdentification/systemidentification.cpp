@@ -72,6 +72,7 @@ systemidentification::systemidentification(QWidget *parent) :
     dataX = dataY = dataW = "";
 
     vConfigureUI();
+    etmSpeed.start();
 
     tempoAmostragem = ui->samplingTime->value();
 }
@@ -379,7 +380,7 @@ void systemidentification::vUpdateField()
         Atributos atbRoboAliado;
         QVector2D vt2dKalmanRobos;
 
-        for(int i=0;i<PLAYERS_PER_SIDE;i++)
+        for(int i=0;i<1;i++)
         {
 
             atbRoboAliado = futbolEnvironment->rbtRoboAliado[i]->atbRetornaRobo();
@@ -396,14 +397,29 @@ void systemidentification::vUpdateField()
                 float dist = 0;
                 for(int n=0; n < iTamanhoBufferRobo-1; ++n)
                 {
-                    dist += futbolEnvironment->vtBufferPosRobosAliadosVisao[i].at(n).distanceToPoint(futbolEnvironment->vtBufferPosRobosAliadosVisao[i].at(n+1));
+                    dist += futbolEnvironment->vtBufferPosRobosAliadosVisao[i].at(n).distanceToPoint(futbolEnvironment->vtBufferPosRobosAliadosVisao[i].at(n+1)) / 1000.0;
                 }
-                atbRoboAliado.dVelocidade  = dist/(iTamanhoBufferRobo-1) * /*dFPS*/60 * 1e-3;
+                dist = dist / (iTamanhoBufferRobo - 1);
+                dist = dist / (etmSpeed.nsecsElapsed() / 1e9); 
+                if (dist < 2)
+                    atbRoboAliado.dVelocidade  = dist;
+                // qDebug() << atbRoboAliado.dVelocidade;
+
 
                 atbRoboAliado.vt2dVelocidade = atbRoboAliado.vt2dPosicaoAtual - atbRoboAliado.vt2dPosicaoAnterior;
                 atbRoboAliado.vt2dVelocidade.normalize();
                 atbRoboAliado.vt2dVelocidade *= atbRoboAliado.dVelocidade;
-//                atbRoboAliado.vt2dVelocidade = decompoeVelocidadeRobo(atbRoboAliado.vt2dVelocidade, atbRoboAliado);
+               //  QVector2D newVel = decompoeVelocidadeRobo(atbRoboAliado.vt2dVelocidade, atbRoboAliado);
+               //
+               //  if(qAbs(newVel.x()) - qAbs(atbRoboAliado.vt2dVelocidade.x()) > 0.15)
+               //  {
+               //      newVel.setX(atbRoboAliado.vt2dVelocidade.x());
+               //  }
+               //  if(qAbs(newVel.y()) - qAbs(atbRoboAliado.vt2dVelocidade.y()) > 0.15)
+               //  {
+               //      newVel.setY(atbRoboAliado.vt2dVelocidade.y());
+               //  }
+               // atbRoboAliado.vt2dVelocidade = newVel;
 
                 futbolEnvironment->rbtRoboAliado[i]->vSetaRobo(atbRoboAliado);
             }
@@ -413,7 +429,6 @@ void systemidentification::vUpdateField()
             if(futbolEnvironment->vtBufferRoboAliadosKALMAN[i].size() > iTamanhoBufferRobo)
                 futbolEnvironment->vtBufferRoboAliadosKALMAN[i].pop_back();
         }
-
         for(int i=0;i<PLAYERS_PER_SIDE;i++)
         {
 
@@ -428,8 +443,8 @@ void systemidentification::vUpdateField()
 
                 if((atbRoboAliado.vt2dPosicaoAtual.distanceToPoint(atbRoboAliado.vt2dPosicaoAnterior)) > 1)
                 {
-                    atbRoboAliado.dVelocidade = (atbRoboAliado.vt2dPosicaoAtual.distanceToPoint(atbRoboAliado.vt2dPosicaoAnterior)/1e3) * dFPS;
-                    atbRoboAliado.vt2dVelocidade = (atbRoboAliado.vt2dPosicaoAtual - atbRoboAliado.vt2dPosicaoAnterior)*1e-3f*dFPS;
+                    atbRoboAliado.dVelocidade  = (atbRoboAliado.vt2dPosicaoAtual.distanceToPoint(atbRoboAliado.vt2dPosicaoAnterior)/1e3)/((iTamanhoBufferRobo-1) * etmSpeed.nsecsElapsed() / 1e9);
+                    atbRoboAliado.vt2dVelocidade = (atbRoboAliado.vt2dPosicaoAtual - atbRoboAliado.vt2dPosicaoAnterior) / (etmSpeed.nsecsElapsed() / 1e9);
                     atbRoboAliado.vt2dVelocidade = decompoeVelocidadeRobo(atbRoboAliado.vt2dVelocidade, atbRoboAliado);
                 }
                 else
@@ -445,6 +460,7 @@ void systemidentification::vUpdateField()
             if(futbolEnvironment->vtBufferRoboAdversariosKALMAN[i].size() > iTamanhoBufferRobo)
                 futbolEnvironment->vtBufferRoboAdversariosKALMAN[i].pop_back();
         }
+        etmSpeed.restart();
 
         // Kalman para bola
         QVector2D vt2dKalmanBola;
@@ -583,7 +599,7 @@ void systemidentification::vUpdateAlly(SSL_DetectionFrame frameDeteccao, Time ti
         else if(clsAuxiliar::iCalculaQuadrante360(anguloVisao) == 1 && clsAuxiliar::iCalculaQuadrante360(anguloAtualReduzido) == 4)
             anguloIncremento *= -1;
 
-        atbAtributosRobo.dVelocidadeAngular = anguloIncremento*dFPS;
+        atbAtributosRobo.dVelocidadeAngular = anguloIncremento / (etmSpeed.nsecsElapsed()/1e9);
 
         atbAtributosRobo.rotation += anguloIncremento;
 
@@ -1379,14 +1395,16 @@ void systemidentification::vAtualizaRobo()
     int robo = ui->robotID->value();
     Atributos atbRobo = futbolEnvironment->rbtRoboAliado[robo]->atbRetornaRobo();
 
-    QVector2D velDecomp = decompoeVelocidadeRobo(QVector2D(dCurrentOutputX,dCurrentOutputY), atbRobo);
+    // QVector2D velDecomp = decompoeVelocidadeRobo(QVector2D(dCurrentOutputX,dCurrentOutputY), atbRobo);
 
     //Era
 //    futbolEnvironment->rbtRoboAliado[robo]->vSetaVelocidade(dCurrentOutputX, dCurrentOutputY,
 //                                                            dCurrentOutputW, 100);
 
-    futbolEnvironment->rbtRoboAliado[robo]->vSetaVelocidade(velDecomp.x(), velDecomp.y(),
+    futbolEnvironment->rbtRoboAliado[robo]->vSetaVelocidade(dCurrentOutputX, dCurrentOutputY,
                                                             dCurrentOutputW, 100);
+    // futbolEnvironment->rbtRoboAliado[robo]->vSetaVelocidade(velDecomp.x(), velDecomp.y(),
+    //                                                         dCurrentOutputW, 100);
     if(!rdRadio->sendData(atbRobo) )
         ui->statusBar->showMessage("Serial Port disconnected", 500);
 
